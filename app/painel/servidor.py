@@ -91,14 +91,18 @@ def montar_estado():
         FROM vagas
     """)[0]
 
+    # Mesmo corte de nota do alerta do Telegram (NOTA_MINIMA_ALERTA no .env, padrão 7).
+    # As que você marcou 👍 continuam aparecendo mesmo abaixo do corte.
+    nota_minima = float(os.getenv("NOTA_MINIMA_ALERTA") or 7)
     ultimas = consultar("""
         SELECT id, titulo, empresa, nota, fonte, decisao, url, coletada_em
         FROM vagas
         WHERE aprovada AND nota IS NOT NULL AND decisao IS DISTINCT FROM 'sem_interesse'
+          AND (nota >= %s OR decisao = 'candidatei')
           AND (prazo_inscricao IS NULL OR prazo_inscricao >= current_date)
         ORDER BY coletada_em DESC, nota DESC
         LIMIT 8
-    """)
+    """, (nota_minima,))
 
     # Número na plaquinha de cada sala: o que aquele agente fez hoje.
     salas = consultar("""
@@ -126,7 +130,7 @@ def montar_estado():
     eventos = consultar("SELECT id, agente, texto, criado_em FROM eventos ORDER BY id DESC LIMIT 12")
 
     dados = {"agentes": agentes, "contagens": contagens, "ultimas": ultimas, "salas": salas,
-             "pendente": pendente[0] if pendente else None, "eventos": eventos,
+             "pendente": pendente[0] if pendente else None, "eventos": eventos, "nota_minima": nota_minima,
              "agora": datetime.now().astimezone()}
     _cache.update(quando=agora, dados=dados)
     return dados
