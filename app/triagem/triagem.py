@@ -9,10 +9,10 @@ O que ele faz, em ordem:
 4. Grava nota, área e justificativa no banco.
 5. Mostra no terminal o ranking das vagas que ainda estão com inscrição aberta.
 
-Como rodar (depois do coletor):
-    python triagem.py              -> dá nota às vagas novas e mostra o ranking
-    python triagem.py --refazer    -> recalcula a nota de TODAS (use depois de mudar o perfil.py)
-    python triagem.py --minimo 6   -> mostra só vagas com nota 6 ou mais
+Como rodar (depois do coletor, a partir da pasta raiz do projeto):
+    python -m app.triagem.triagem              -> dá nota às vagas novas e mostra o ranking
+    python -m app.triagem.triagem --refazer    -> recalcula a nota de TODAS (use depois de mudar o perfil.py)
+    python -m app.triagem.triagem --minimo 6   -> mostra só vagas com nota 6 ou mais
 
 Não usa internet nem API de IA: tudo roda na sua máquina, de graça.
 """
@@ -20,11 +20,12 @@ Não usa internet nem API de IA: tudo roda na sua máquina, de graça.
 import argparse
 import html
 import re
-import sys
 from datetime import date, timezone
 
-import perfil
-from coletor_gupy import conectar_banco, data_curta, normalizar, MODELOS
+from app import config  # noqa: F401  (carrega o .env)
+from app.banco import conectar_ou_sair
+from app.triagem import perfil
+from app.util import MODELOS, configurar_terminal, data_curta, normalizar
 
 # Pontos que toda vaga aprovada já começa tendo (ela já passou nos filtros do coletor).
 NOTA_BASE = 3.0
@@ -208,25 +209,15 @@ def buscar_ranking(conexao, minimo):
 # ---------------------------------------------------------------------------
 
 def main():
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
+    configurar_terminal()
 
     parser = argparse.ArgumentParser(description="Triagem das vagas: nota de compatibilidade com o currículo")
     parser.add_argument("--refazer", action="store_true", help="recalcula a nota de todas as vagas aprovadas")
     parser.add_argument("--minimo", type=float, default=0.0, help="mostra só vagas com nota maior ou igual a este valor")
     args = parser.parse_args()
 
-    from dotenv import load_dotenv
-    from pathlib import Path
-    load_dotenv(Path(__file__).parent / ".env")
-
     print("Triagem de vagas iniciada.")
-    try:
-        conexao = conectar_banco()
-    except Exception as erro:
-        print(f"Não consegui conectar no banco: {erro}")
-        print("Confira se o Docker está rodando (docker compose up -d) e se o arquivo .env existe.")
-        sys.exit(1)
+    conexao = conectar_ou_sair()
 
     quantidade = triar_pendentes(conexao, args.refazer)
     if args.refazer:
@@ -241,7 +232,7 @@ def main():
     print(f"RANKING DAS VAGAS COM INSCRIÇÃO ABERTA: {len(ranking)}")
     print("=" * 70)
     if not ranking:
-        print("\nNenhuma vaga para mostrar. Rode o coletor primeiro: python coletor_gupy.py")
+        print("\nNenhuma vaga para mostrar. Rode o coletor primeiro: python -m app.coletores.gupy")
 
     for posicao, (nota, area, titulo, empresa, modelo, cidade, estado, prazo, url, justificativa) in enumerate(ranking, start=1):
         local = "Brasil (remoto)" if modelo == "remote" else f"{cidade} - {estado}"

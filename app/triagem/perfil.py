@@ -11,7 +11,7 @@ Como funciona:
   (ex.: "seguranca da informacao", não "segurança da informação").
 - "\\b" nos padrões significa "palavra inteira" (ex.: r"\\bti\\b" não pega "partida").
 - Para ajustar a nota, mude os pesos ou acrescente itens. Depois rode
-  "python triagem.py --refazer" para recalcular as vagas antigas.
+  "python -m app.triagem.triagem --refazer" para recalcular as vagas antigas.
 """
 
 # Ano em que você termina a faculdade. Vagas que pedem formatura depois disso perdem pontos.
