@@ -1,5 +1,5 @@
 """
-Roda o monitor inteiro em sequência: coletores (Gupy e e-mail) -> triagem -> alertas no Telegram.
+Roda o monitor inteiro em sequência: coletores (Gupy, e-mail e Jooble) -> triagem -> alertas no Telegram.
 
 É este arquivo que o agendador (cron na Oracle Cloud) vai chamar, sem ninguém no terminal.
 Tudo o que os três passos escrevem vai também para um arquivo de registro em logs/,
@@ -22,6 +22,7 @@ LIMITE_DE_TEMPO = 15 * 60  # segundos; se um passo travar, desiste dele depois d
 PASSOS = [
     ("Coletor do Gupy", "app.coletores.gupy"),
     ("Coletor de alertas por e-mail", "app.coletores.email_alertas"),
+    ("Coletor do Jooble", "app.coletores.jooble"),
     ("Triagem", "app.triagem.triagem"),
     ("Alertas no Telegram", "app.alertas.telegram"),
 ]
@@ -55,6 +56,9 @@ def main():
             continue
         if modulo == "app.coletores.email_alertas" and not os.getenv("EMAIL_USUARIO"):
             registrar(arquivo_log, f"\n>>> {nome}: pulado (EMAIL_USUARIO ainda vazio no .env)")
+            continue
+        if modulo == "app.coletores.jooble" and not os.getenv("JOOBLE_CHAVE"):
+            registrar(arquivo_log, f"\n>>> {nome}: pulado (JOOBLE_CHAVE ainda vazio no .env)")
             continue
 
         registrar(arquivo_log, f"\n>>> {nome} ({modulo})")

@@ -6,6 +6,7 @@ só este arquivo muda.
 """
 
 import os
+import re
 
 from app.config import ARQUIVO_SCHEMA
 
@@ -63,6 +64,31 @@ def salvar_vaga(conexao, fonte, vaga, termo, aprovada, motivo):
             aprovada,
             motivo,
         ))
+        return cursor.fetchone() is not None
+
+
+def existe_em_outra_fonte(conexao, fonte, titulo, empresa):
+    """
+    True se a mesma vaga (mesmo título e empresa) já foi gravada por outra fonte.
+    Serve para sites que juntam vagas de outros (Jooble repete vagas do Gupy),
+    assim o Telegram não avisa a mesma vaga duas vezes.
+    """
+    if not titulo or not empresa:
+        return False
+    # Compara sem diferença de maiúsculas e espaços, e ignora o "Vagas " que o Gupy
+    # põe na frente do nome da empresa ("Vagas Valgroup" = "Valgroup").
+    sql = r"""
+        SELECT 1 FROM vagas
+        WHERE fonte <> %(fonte)s
+          AND regexp_replace(lower(trim(titulo)), '\s+', ' ', 'g') = %(titulo)s
+          AND regexp_replace(regexp_replace(lower(trim(empresa)), '\s+', ' ', 'g'),
+                             '^(vagas|carreiras|oportunidades|trabalhe conosco) ', '') = %(empresa)s
+        LIMIT 1
+    """
+    titulo = " ".join(titulo.lower().split())
+    empresa = re.sub(r"^(vagas|carreiras|oportunidades|trabalhe conosco) ", "", " ".join(empresa.lower().split()))
+    with conexao.cursor() as cursor:
+        cursor.execute(sql, {"fonte": fonte, "titulo": titulo, "empresa": empresa})
         return cursor.fetchone() is not None
 
 
