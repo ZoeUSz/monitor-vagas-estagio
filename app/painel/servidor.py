@@ -163,7 +163,8 @@ def main():
     host = os.getenv("PAINEL_HOST", "127.0.0.1")
     porta = int(os.getenv("PAINEL_PORTA", "8080"))
     servidor = ThreadingHTTPServer((host, porta), Pedido)
-    print(f"Escritório no ar: http://127.0.0.1:{porta}  (Ctrl+C para parar)", flush=True)
+    print(f"Escritório no ar, escutando em {host}:{porta}. Abra http://127.0.0.1:{porta}  (Ctrl+C para parar)",
+          flush=True)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
