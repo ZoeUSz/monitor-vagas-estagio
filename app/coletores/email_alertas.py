@@ -65,6 +65,8 @@ FONTES = [
      "padroes_url": [r"nube\.com\.br/[^\s\"']*?vaga[^\s\"']*?(\d{4,})"]},
     {"fonte": "ciadeestagios", "nome": "Cia de Estágios", "remetentes": ["ciadeestagios.com.br"],
      "padroes_url": [r"ciadeestagios\.com\.br/[^\s\"']*?vaga[^\s\"']*?(\d{3,})"]},
+    {"fonte": "jobbol", "nome": "Jobbol", "remetentes": ["jobbol.com.br", "jobbol"],
+     "padroes_url": [r"jobbol\.com\.br/vaga/[^\s\"'?#]*?(\d{4,})"]},
     {"fonte": "ciee", "nome": "CIEE", "remetentes": ["ciee.org.br"],
      "padroes_url": [r"ciee\.org\.br/[^\s\"']*?vaga[^\s\"']*?(\d{4,})"]},
     {"fonte": "ciadetalentos", "nome": "Cia de Talentos", "remetentes": ["ciadetalentos.com.br", "atsglobe", "globe"],
