@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escritório dos agentes</title>
+<style>
+  :root { --fundo:#14161c; --painel:#1e222b; --borda:#2e3440; --texto:#e6e9ef; --fraco:#9aa3b2;
+          --verde:#5ec48a; --vermelho:#e06c75; --amarelo:#e5c07b; --azul:#61afef; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--fundo); color:var(--texto);
+         font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display:flex; align-items:baseline; gap:12px; padding:14px 20px 6px; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  #situacao { color:var(--fraco); font-size:13px; }
+  #situacao.erro { color:var(--vermelho); }
+  main { padding: 0 20px 24px; max-width: 1240px; margin: 0 auto; }
+  .palco { background:#0d0f14; border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
+  canvas { display:block; width:100%; height:auto; image-rendering: pixelated; cursor: pointer; }
+  .grade { display:grid; grid-template-columns: 1fr 1.6fr; gap:16px; margin-top:16px; }
+  @media (max-width: 860px) { .grade { grid-template-columns: 1fr; } }
+  .cartao { background:var(--painel); border:1px solid var(--borda); border-radius:10px; padding:14px 16px; }
+  .cartao h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--fraco); margin:0 0 10px; }
+  .numeros { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
+  .numero b { display:block; font-size:22px; font-variant-numeric: tabular-nums; }
+  .numero span { color:var(--fraco); font-size:12px; }
+  ul { list-style:none; margin:0; padding:0; }
+  li.vaga { display:flex; gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--borda); }
+  li.vaga:first-child { border-top:0; }
+  .nota { min-width:38px; text-align:center; font-weight:700; border-radius:6px; padding:2px 0;
+          background:#2b3a2f; color:var(--verde); font-variant-numeric: tabular-nums; }
+  .vaga a { color:var(--texto); text-decoration:none; }
+  .vaga a:hover { text-decoration:underline; }
+  .vaga small { color:var(--fraco); display:block; }
+  .selo { margin-left:auto; font-size:12px; white-space:nowrap; color:var(--fraco); }
+  #detalhe { margin-top:10px; color:var(--fraco); min-height:20px; }
+  #detalhe b { color:var(--texto); }
+  .legenda { display:flex; gap:14px; flex-wrap:wrap; color:var(--fraco); font-size:12px; margin-top:8px; }
+  .legenda i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏢 Escritório dos agentes</h1>
+  <span id="situacao">carregando…</span>
+</header>
+<main>
+  <div class="palco"><canvas id="tela" width="1000" height="620" aria-label="Escritório 2D com os agentes do monitor de vagas"></canvas></div>
+  <div class="legenda">
+    <span><i style="background:var(--verde)"></i>trabalhando na sua sala</span>
+    <span><i style="background:var(--azul)"></i>de plantão (bot)</span>
+    <span><i style="background:var(--fraco)"></i>parado, passeando no descanso</span>
+    <span><i style="background:var(--vermelho)"></i>deu erro</span>
+    <span>Clique num boneco para ver o que ele fez por último.</span>
+  </div>
+  <div id="detalhe"></div>
+  <div class="grade">
+    <section class="cartao">
+      <h2>Números</h2>
+      <div class="numeros" id="numeros"></div>
+    </section>
+    <section class="cartao">
+      <h2>Últimas vagas boas</h2>
+      <ul id="ultimas"><li class="vaga">carregando…</li></ul>
+    </section>
+  </div>
+</main>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Planta do escritório (coordenadas em pixels do canvas 1000 x 620)
+// ---------------------------------------------------------------------------
+const W = 1000, H = 620;
+const CORREDOR_Y = 240;               // linha do corredor entre as duas fileiras de salas
+const COPA = { x: 760, y: 262, w: 236, h: 354 };   // copa (café), liga o corredor ao descanso
+const DESCANSO = { x: 4, y: 486, w: 992, h: 130 };   // faixa de descanso embaixo
+
+// Uma sala por agente. "porta" fica virada para o corredor.
+const SALAS = {
+  gupy:      { titulo: "Coleta Gupy",       x:   4, y:   4, w: 244, h: 214, cor: "#2a3346" },
+  email:     { titulo: "Correio (e-mails)", x: 252, y:   4, w: 244, h: 214, cor: "#2f2a46" },
+  jooble:    { titulo: "Coleta Jooble",     x: 500, y:   4, w: 244, h: 214, cor: "#2a4640" },
+  triagem:   { titulo: "Triagem",           x: 748, y:   4, w: 248, h: 214, cor: "#46402a" },
+  telegram:  { titulo: "Telegram",          x:   4, y: 262, w: 244, h: 220, cor: "#2a3d46" },
+  curriculo: { titulo: "Currículos",        x: 252, y: 262, w: 244, h: 220, cor: "#462a3a" },
+  bot:       { titulo: "Central do Bot",    x: 500, y: 262, w: 256, h: 220, cor: "#2b2f36" },
+};
+for (const s of Object.values(SALAS)) {
+  const emCima = s.y < CORREDOR_Y;
+  s.porta = { x: s.x + s.w / 2, y: emCima ? s.y + s.h : s.y };
+  s.mesa  = { x: s.x + s.w / 2, y: emCima ? s.y + 112 : s.y + 120 };  // onde o boneco senta
+}
+
+// Cada boneco tem roupa e cabelo próprios (arte simples, feita aqui).
+const VISUAL = {
+  gupy:      { camisa: "#5b8def", cabelo: "#3b2a1e" },
+  email:     { camisa: "#c678dd", cabelo: "#111111" },
+  jooble:    { camisa: "#3fbf9f", cabelo: "#8a5a2b" },
+  triagem:   { camisa: "#e5c07b", cabelo: "#5a3d2b" },
+  telegram:  { camisa: "#4fb3e8", cabelo: "#2b2b2b" },
+  curriculo: { camisa: "#e57ba6", cabelo: "#c08a4a" },
+  bot:       { camisa: "#8a93a6", cabelo: null },   // o bot é um robozinho
+};
+
+// ---------------------------------------------------------------------------
+// Bonecos e caminhos
+// ---------------------------------------------------------------------------
+const bonecos = {};
+let dadosAtuais = null;
+let selecionado = null;
+const DEMO = new URLSearchParams(location.search).has("demo");
+
+function sorteio(a, b) { return a + Math.random() * (b - a); }
+
+function pontoNoDescanso() {
+  if (Math.random() < 0.25) return { x: sorteio(COPA.x + 30, COPA.x + COPA.w - 30), y: sorteio(COPA.y + 40, 470), zona: "copa" };
+  return { x: sorteio(DESCANSO.x + 30, DESCANSO.x + DESCANSO.w - 30), y: sorteio(DESCANSO.y + 40, DESCANSO.y + DESCANSO.h - 16), zona: "faixa" };
+}
+
+const HUB_COPA = { x: COPA.x + COPA.w / 2, y: CORREDOR_Y };
+const HUB_BAIXO = { x: COPA.x + COPA.w / 2, y: DESCANSO.y + 60 };
+
+// Monta a lista de pontos para ir de onde o boneco está até o destino, sem atravessar paredes.
+function rota(b, destino) {
+  const pts = [];
+  if (b.lugar !== "descanso") {                       // saindo de uma sala
+    const s = SALAS[b.lugar];
+    pts.push({ x: s.porta.x, y: s.porta.y }, { x: s.porta.x, y: CORREDOR_Y });
+  } else if (b.zona === "faixa") {                    // saindo da faixa de descanso
+    pts.push({ x: HUB_BAIXO.x, y: HUB_BAIXO.y }, HUB_COPA);
+  } else {
+    pts.push(HUB_COPA);
+  }
+  if (destino === "descanso") {
+    const alvo = pontoNoDescanso();
+    pts.push(HUB_COPA);
+    if (alvo.zona === "faixa") pts.push(HUB_BAIXO);
+    pts.push(alvo);
+    return { pts, zona: alvo.zona };
+  }
+  const s = SALAS[destino];
+  pts.push({ x: s.porta.x, y: CORREDOR_Y }, { x: s.porta.x, y: s.porta.y }, { x: s.mesa.x, y: s.mesa.y });
+  return { pts, zona: null };
+}
+
+function criarBoneco(nome) {
+  const p = pontoNoDescanso();
+  return { nome, x: p.x, y: p.y, lugar: "descanso", zona: p.zona, caminho: [], destino: "descanso",
+           espera: sorteio(0, 3), passo: 0, info: null, rotulo: nome };
+}
+
+// Para onde o boneco deve ir, de acordo com o estado que veio do banco.
+function destinoDe(info) {
+  if (info.situacao === "trabalhando" || info.situacao === "plantao" || info.situacao === "erro") return info.nome;
+  return "descanso";
+}
+
+function aplicarEstado(agentes) {
+  for (const a of agentes) {
+    const b = bonecos[a.nome] || (bonecos[a.nome] = criarBoneco(a.nome));
+    b.rotulo = a.rotulo;
+    b.info = a;
+    const destino = destinoDe(a);
+    if (destino !== b.destino) {
+      b.destino = destino;
+      const r = rota(b, destino);
+      b.caminho = r.pts; b.zonaFinal = r.zona; b.espera = 0;
+    }
+  }
+}
+
+// Traduz o que veio do banco numa situação para desenhar.
+function situacaoDe(a, agora) {
+  const atualizado = a.atualizado_em ? new Date(a.atualizado_em).getTime() : 0;
+  const idadeMin = (agora - atualizado) / 60000;
+  if (a.nome === "bot") {
+    if (a.estado === "trabalhando" && idadeMin < 2) return "trabalhando";
+    return idadeMin < 3 ? "plantao" : "desligado";
+  }
+  if (a.estado === "trabalhando") return idadeMin < 20 ? "trabalhando" : "parado"; // travou? considera parado
+  if (a.estado === "erro") return "erro";
+  if (a.estado === "desligado") return "desligado";
+  return "parado";
+}
+
+function atualizarBoneco(b, dt) {
+  if (b.caminho.length) {
+    const alvo = b.caminho[0];
+    const dx = alvo.x - b.x, dy = alvo.y - b.y, dist = Math.hypot(dx, dy);
+    const vel = 95 * dt;
+    if (dist <= vel) {
+      b.x = alvo.x; b.y = alvo.y; b.caminho.shift();
+      if (!b.caminho.length) {
+        b.lugar = b.destino === "descanso" ? "descanso" : b.destino;
+        b.zona = b.zonaFinal;
+        b.espera = sorteio(2, 6);
+      }
+    } else {
+      b.x += dx / dist * vel; b.y += dy / dist * vel;
+      b.passo += dt * 10;
+    }
+    return;
+  }
+  // Parado no descanso: de vez em quando escolhe outro canto para passear.
+  if (b.destino === "descanso" && b.info && b.info.situacao !== "desligado") {
+    b.espera -= dt;
+    if (b.espera <= 0) {
+      const alvo = pontoNoDescanso();
+      // Entre a copa e a faixa de baixo passa sempre pelo canto onde elas se encontram.
+      b.caminho = alvo.zona === b.zona ? [alvo] : [HUB_BAIXO, alvo];
+      b.zonaFinal = alvo.zona;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Desenho
+// ---------------------------------------------------------------------------
+const tela = document.getElementById("tela");
+const ctx = tela.getContext("2d");
+
+function ret(x, y, w, h, cor) { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
+
+function desenharPiso() {
+  ret(0, 0, W, H, "#0d0f14");
+  // corredor com faixas
+  ret(0, 218, W, 44, "#20242d");
+  for (let x = 0; x < W; x += 40) ret(x + 10, CORREDOR_Y - 1, 20, 2, "#2c313c");
+  // copa e descanso
+  ret(COPA.x, COPA.y, COPA.w, COPA.h, "#232019");
+  ret(DESCANSO.x, DESCANSO.y, DESCANSO.w, DESCANSO.h, "#1d2420");
+  for (let x = DESCANSO.x; x < DESCANSO.x + DESCANSO.w; x += 24)
+    for (let y = DESCANSO.y; y < DESCANSO.y + DESCANSO.h; y += 24)
+      if (((x + y) / 24) % 2 === 0) ret(x, y, 24, 24, "#1f2722");
+  ctx.fillStyle = "#6f7a70"; ctx.font = "bold 12px system-ui"; ctx.fillText("ÁREA DE DESCANSO", 16, DESCANSO.y + 18);
+  ctx.fillStyle = "#7a705f"; ctx.fillText("COPA", COPA.x + 12, COPA.y + 18);
+  // sofá, plantas, mesa de café, máquina de café, bebedouro (arte simples de blocos)
+  sofa(120, DESCANSO.y + 70); sofa(420, DESCANSO.y + 70);
+  planta(40, DESCANSO.y + 40); planta(330, DESCANSO.y + 96); planta(620, DESCANSO.y + 40); planta(720, DESCANSO.y + 100);
+  ret(250, DESCANSO.y + 78, 46, 26, "#5a4632"); ret(254, DESCANSO.y + 82, 38, 4, "#6e573e");
+  ret(COPA.x + 160, COPA.y + 40, 40, 54, "#3a3f47"); ret(COPA.x + 166, COPA.y + 48, 28, 14, "#141820");
+  ret(COPA.x + 174, COPA.y + 70, 12, 10, "#c8b08a");
+  ret(COPA.x + 40, COPA.y + 46, 26, 46, "#8fb7d6"); ret(COPA.x + 40, COPA.y + 92, 26, 10, "#4a5866");
+  ret(COPA.x + 60, COPA.y + 150, 120, 40, "#4d3c2c"); ret(COPA.x + 64, COPA.y + 154, 112, 6, "#614c38");
+  planta(COPA.x + 200, COPA.y + 300);
+}
+function sofa(x, y) { ret(x, y, 110, 30, "#3d5a80"); ret(x, y - 14, 110, 16, "#33507a"); ret(x - 8, y - 10, 10, 40, "#2c4466"); ret(x + 108, y - 10, 10, 40, "#2c4466"); }
+function planta(x, y) { ret(x - 8, y, 16, 14, "#7a4b2a"); ret(x - 12, y - 14, 10, 14, "#3f8f4f"); ret(x - 2, y - 20, 10, 20, "#4ea860"); ret(x + 4, y - 10, 10, 10, "#3f8f4f"); }
+
+function desenharSala(nome, s) {
+  const ativo = bonecos[nome] && bonecos[nome].info && ["trabalhando", "plantao"].includes(bonecos[nome].info.situacao);
+  ret(s.x, s.y, s.w, s.h, s.cor);
+  // piso de tábuas
+  for (let y = s.y + 30; y < s.y + s.h; y += 18) ret(s.x, y, s.w, 1, "rgba(0,0,0,.18)");
+  // parede de cima da sala e placa
+  ret(s.x, s.y, s.w, 26, "rgba(0,0,0,.28)");
+  ctx.fillStyle = ativo ? "#e6e9ef" : "#9aa3b2"; ctx.font = "bold 13px system-ui";
+  ctx.fillText(s.titulo, s.x + 10, s.y + 18);
+  if (ativo) { ctx.fillStyle = "#5ec48a"; ctx.beginPath(); ctx.arc(s.x + s.w - 14, s.y + 13, 5, 0, 7); ctx.fill(); }
+  // paredes com vão da porta
+  ctx.strokeStyle = "#3b4252"; ctx.lineWidth = 4;
+  ctx.strokeRect(s.x + 2, s.y + 2, s.w - 4, s.h - 4);
+  const emCima = s.y < CORREDOR_Y;
+  ret(s.porta.x - 22, emCima ? s.y + s.h - 5 : s.y, 44, 6, emCima ? "#20242d" : "#20242d");
+  // duas mesas com computador; a do meio é a do agente
+  mesa(s.mesa.x, s.mesa.y - 30, ativo, true);
+  mesa(s.x + 40, s.mesa.y - 30, false, false);
+  mesa(s.x + s.w - 40, s.mesa.y - 30, false, false);
+  // estante e um quadro na parede (enfeites)
+  ret(s.x + 12, s.y + 34, 30, 40, "#4a3b2c"); ret(s.x + 15, s.y + 40, 8, 10, "#c0504d"); ret(s.x + 25, s.y + 40, 6, 10, "#4f81bd"); ret(s.x + 15, s.y + 56, 22, 3, "#6b5440");
+  ret(s.x + s.w - 52, s.y + 36, 36, 24, "#e6e9ef"); ret(s.x + s.w - 48, s.y + 40, 28, 16, "#9bbbd4");
+}
+
+function mesa(x, y, ligado, principal) {
+  ret(x - 26, y + 14, 52, 14, "#6b5440");          // tampo
+  ret(x - 24, y + 28, 4, 12, "#4a3b2c"); ret(x + 20, y + 28, 4, 12, "#4a3b2c");
+  ret(x - 14, y - 6, 28, 20, "#1b1f27");           // monitor
+  const t = performance.now() / 120;
+  if (ligado) {
+    ret(x - 12, y - 4, 24, 16, "#16341f");
+    for (let i = 0; i < 4; i++) {                   // linhas "digitando"
+      const largura = 6 + ((Math.sin(t + i * 1.7) + 1) * 7) | 0;
+      ret(x - 10, y - 2 + i * 4, largura, 2, "#5ec48a");
+    }
+  } else {
+    ret(x - 12, y - 4, 24, 16, principal ? "#232a36" : "#1f242d");
+  }
+  ret(x - 3, y + 14, 6, 2, "#1b1f27");
+}
+
+function desenharBoneco(b) {
+  const v = VISUAL[b.nome] || { camisa: "#aaa", cabelo: "#333" };
+  const sit = b.info ? b.info.situacao : "parado";
+  const andando = b.caminho.length > 0;
+  const sentado = !andando && b.lugar !== "descanso";
+  const x = Math.round(b.x), y = Math.round(b.y);
+  const apagado = sit === "desligado";
+  ctx.globalAlpha = apagado ? 0.45 : 1;
+
+  // sombra
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y + 2, 10, 4, 0, 0, 7); ctx.fill();
+  // pernas (mexem ao andar)
+  const balanco = andando ? Math.round(Math.sin(b.passo) * 3) : 0;
+  if (!sentado) { ret(x - 6, y - 10 + balanco, 5, 10, "#2d3340"); ret(x + 1, y - 10 - balanco, 5, 10, "#2d3340"); }
+  else ret(x - 7, y - 8, 14, 6, "#2d3340");
+  // corpo
+  if (b.nome === "bot") {
+    ret(x - 9, y - 26, 18, 16, v.camisa); ret(x - 5, y - 21, 10, 6, "#2b2f36");
+    ret(x - 8, y - 40, 16, 14, "#aeb6c4"); ret(x - 5, y - 36, 3, 3, sit === "plantao" || sit === "trabalhando" ? "#61afef" : "#555");
+    ret(x + 2, y - 36, 3, 3, sit === "plantao" || sit === "trabalhando" ? "#61afef" : "#555");
+    ret(x - 1, y - 46, 2, 6, "#aeb6c4"); ret(x - 2, y - 48, 4, 3, "#e06c75");
+  } else {
+    ret(x - 9, y - 26, 18, 16, v.camisa);
+    ret(x - 12, y - 25, 3, 10, v.camisa); ret(x + 9, y - 25, 3, 10, v.camisa);   // braços
+    ret(x - 7, y - 40, 14, 14, "#f1c9a5");                                       // cabeça
+    ret(x - 7, y - 42, 14, 5, v.cabelo); ret(x - 8, y - 40, 3, 6, v.cabelo);
+    ret(x - 4, y - 34, 2, 2, "#222"); ret(x + 2, y - 34, 2, 2, "#222");
+    if (sentado && sit === "trabalhando") {                                        // mãos no teclado
+      const t = (performance.now() / 90) | 0;
+      ret(x - 12, y - 18 - (t % 2), 3, 3, "#f1c9a5"); ret(x + 9, y - 18 - ((t + 1) % 2), 3, 3, "#f1c9a5");
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // nome embaixo
+  ctx.font = "11px system-ui"; ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(0,0,0,.55)";
+  const largura = ctx.measureText(b.rotulo).width + 8;
+  ctx.fillRect(x - largura / 2, y + 5, largura, 14);
+  ctx.fillStyle = selecionado === b.nome ? "#e5c07b" : "#e6e9ef";
+  ctx.fillText(b.rotulo, x, y + 16);
+  ctx.textAlign = "left";
+
+  // balão: trabalhando, erro, plantão ou dormindo
+  if (sit === "trabalhando" && !andando) balao(x, y - 52, b.info.detalhe || "trabalhando...", "#e6e9ef", "#1b1f27");
+  else if (sit === "erro") balao(x, y - 52, "! " + (b.info.detalhe || "erro"), "#ffd7da", "#7a1f28");
+  else if (sit === "desligado" && b.nome === "bot") balao(x, y - 52, "zzz (bot desligado)", "#9aa3b2", "#1b1f27");
+  else if (selecionado === b.nome && b.info) balao(x, y - 52, b.info.detalhe || "", "#e6e9ef", "#1b1f27");
+}
+
+function balao(x, y, texto, corFundo, corTexto) {
+  texto = texto.length > 42 ? texto.slice(0, 41) + "…" : texto;
+  ctx.font = "11px system-ui";
+  const w = ctx.measureText(texto).width + 12;
+  let bx = Math.max(4, Math.min(W - w - 4, x - w / 2));
+  ret(bx, y - 16, w, 18, corFundo);
+  ret(x - 3, y + 2, 6, 4, corFundo);
+  ctx.fillStyle = corTexto; ctx.fillText(texto, bx + 6, y - 3);
+}
+
+let ultimo = performance.now();
+function quadro(agora) {
+  const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+  desenharPiso();
+  for (const [nome, s] of Object.entries(SALAS)) desenharSala(nome, s);
+  const lista = Object.values(bonecos);
+  for (const b of lista) atualizarBoneco(b, dt);
+  lista.sort((a, b) => a.y - b.y).forEach(desenharBoneco);   // quem está mais embaixo fica na frente
+  requestAnimationFrame(quadro);
+}
+requestAnimationFrame(quadro);
+
+// Clique num boneco mostra o que ele fez por último.
+tela.addEventListener("click", (ev) => {
+  const r = tela.getBoundingClientRect();
+  const px = (ev.clientX - r.left) * W / r.width, py = (ev.clientY - r.top) * H / r.height;
+  let achado = null;
+  for (const b of Object.values(bonecos)) if (Math.abs(px - b.x) < 14 && py > b.y - 50 && py < b.y + 18) achado = b;
+  selecionado = achado ? achado.nome : null;
+  mostrarDetalhe();
+});
+
+function mostrarDetalhe() {
+  const el = document.getElementById("detalhe");
+  el.textContent = "";
+  const b = selecionado && bonecos[selecionado];
+  if (!b || !b.info) return;
+  const nomes = { trabalhando: "trabalhando", parado: "parado", erro: "deu erro", plantao: "de plantão", desligado: "desligado" };
+  const negrito = document.createElement("b"); negrito.textContent = b.rotulo;
+  el.append(negrito, ` · ${nomes[b.info.situacao] || b.info.situacao} · ${b.info.detalhe || ""}`);
+  if (b.info.ultimo_fim) el.append(` · última vez: ${new Date(b.info.ultimo_fim).toLocaleString("pt-BR")}`);
+}
+
+// ---------------------------------------------------------------------------
+// Dados: pergunta ao servidor a cada 3 segundos
+// ---------------------------------------------------------------------------
+function preencherPainel(dados) {
+  const c = dados.contagens || {};
+  const numeros = document.getElementById("numeros");
+  numeros.textContent = "";
+  for (const [valor, nome] of [[c.total, "vagas vistas"], [c.aprovadas, "passaram nos filtros"], [c.hoje, "coletadas hoje"],
+                               [c.avisadas, "avisadas no Telegram"], [c.candidatei, "👍 candidaturas"], [c.sem_interesse, "👎 recusadas"]]) {
+    const d = document.createElement("div"); d.className = "numero";
+    const b = document.createElement("b"); b.textContent = valor ?? "-";
+    const s = document.createElement("span"); s.textContent = nome;
+    d.append(b, s); numeros.append(d);
+  }
+  const ul = document.getElementById("ultimas");
+  ul.textContent = "";
+  if (!(dados.ultimas || []).length) { const li = document.createElement("li"); li.className = "vaga"; li.textContent = "Nenhuma vaga ainda."; ul.append(li); }
+  for (const v of dados.ultimas || []) {
+    const li = document.createElement("li"); li.className = "vaga";
+    const nota = document.createElement("span"); nota.className = "nota"; nota.textContent = Number(v.nota).toFixed(1);
+    const meio = document.createElement("div");
+    const a = document.createElement("a"); a.textContent = (v.titulo || "").trim(); a.target = "_blank"; a.rel = "noopener noreferrer";
+    if (/^https?:\/\//.test(v.url || "")) a.href = v.url;
+    const sm = document.createElement("small"); sm.textContent = `${v.empresa || "-"} · ${v.fonte}`;
+    meio.append(a, sm);
+    const selo = document.createElement("span"); selo.className = "selo";
+    selo.textContent = v.decisao === "candidatei" ? "👍 candidatei" : "aguardando";
+    li.append(nota, meio, selo); ul.append(li);
+  }
+}
+
+async function buscarEstado() {
+  const situacao = document.getElementById("situacao");
+  if (DEMO) { demo(); situacao.textContent = "modo demonstração (dados de mentira)"; return; }
+  try {
+    const resposta = await fetch("/api/estado", { cache: "no-store" });
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.erro || resposta.status);
+    const agora = Date.now();
+    for (const a of dados.agentes) a.situacao = situacaoDe(a, agora);
+    dadosAtuais = dados;
+    aplicarEstado(dados.agentes);
+    preencherPainel(dados);
+    mostrarDetalhe();
+    const trabalhando = dados.agentes.filter(a => a.situacao === "trabalhando").length;
+    situacao.className = "";
+    situacao.textContent = `${trabalhando ? trabalhando + " trabalhando agora" : "todos de folga"} · atualizado ${new Date().toLocaleTimeString("pt-BR")}`;
+  } catch (erro) {
+    situacao.className = "erro";
+    situacao.textContent = "sem conexão com o servidor do painel (" + erro.message + ")";
+  }
+}
+
+// Modo demonstração: inventa trabalho para ver os bonecos andando.
+const estadoDemo = {};
+function demo() {
+  const nomes = Object.keys(SALAS);
+  const rotulos = { gupy: "Gupy", email: "Carteiro", jooble: "Jooble", triagem: "Triagem", telegram: "Mensageiro", curriculo: "Redator", bot: "Bot" };
+  const frases = { gupy: "buscando 'estágio suporte'...", email: "lendo alertas do LinkedIn...", jooble: "consultando a API...",
+                   triagem: "dando nota a 12 vagas...", telegram: "avisando 2 vagas boas...", curriculo: "escrevendo a carta...", bot: "anotando sua resposta..." };
+  if (!Object.keys(estadoDemo).length || Math.random() < 0.5) {
+    const escolhido = nomes[(Math.random() * nomes.length) | 0];
+    for (const n of nomes) estadoDemo[n] = n === "bot" ? "plantao" : "parado";
+    estadoDemo[escolhido] = Math.random() < 0.1 ? "erro" : "trabalhando";
+  }
+  const agentes = nomes.map(n => ({ nome: n, rotulo: rotulos[n], situacao: estadoDemo[n],
+    detalhe: estadoDemo[n] === "trabalhando" ? frases[n] : estadoDemo[n] === "erro" ? "o site não respondeu" : "terminou: 3 vagas novas" }));
+  aplicarEstado(agentes);
+  preencherPainel({ contagens: { total: 512, aprovadas: 38, hoje: 21, avisadas: 6, candidatei: 2, sem_interesse: 1 },
+    ultimas: [{ titulo: "Estágio em Suporte de TI", empresa: "Empresa Exemplo", nota: 8.4, fonte: "gupy", url: "" }] });
+}
+
+buscarEstado();
+setInterval(buscarEstado, DEMO ? 6000 : 3000);
+</script>
+</body>
+</html>

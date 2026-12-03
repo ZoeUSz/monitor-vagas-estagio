@@ -48,3 +48,12 @@ ALTER TABLE vagas ADD COLUMN IF NOT EXISTS documentos_em  TIMESTAMPTZ;
 ALTER TABLE vagas ADD COLUMN IF NOT EXISTS decisao             TEXT;
 ALTER TABLE vagas ADD COLUMN IF NOT EXISTS decidida_em         TIMESTAMPTZ;
 ALTER TABLE vagas ADD COLUMN IF NOT EXISTS mensagem_telegram   BIGINT;  -- id da mensagem do alerta
+
+-- Etapa 10: escritório 2D. Cada parte do monitor (agente) grava aqui o que está fazendo.
+CREATE TABLE IF NOT EXISTS agentes_status (
+    nome           TEXT PRIMARY KEY,               -- ex.: 'gupy', 'triagem', 'bot'
+    estado         TEXT NOT NULL,                  -- trabalhando, parado ou erro
+    detalhe        TEXT,                           -- frase curta mostrada no balão
+    atualizado_em  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ultimo_fim     TIMESTAMPTZ                     -- quando terminou o último trabalho
+);

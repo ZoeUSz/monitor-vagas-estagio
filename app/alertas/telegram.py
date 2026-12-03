@@ -137,15 +137,20 @@ def preparar_documentos(conexao, id_vaga):
     (por exemplo, se o dados/curriculo.json não existir). Nunca derruba o alerta.
     """
     from app.curriculo import gerador
+    from app.status import marcar
 
     if not gerador.ARQUIVO_DADOS.exists():
         print("  [aviso] sem dados/curriculo.json: alerta vai sem currículo e carta.")
         return []
+    marcar("curriculo", "trabalhando", "escrevendo currículo e carta...")
     try:
         dados = gerador.carregar_dados()
-        return gerador.gerar_para_vaga(conexao, dados, id_vaga)
+        arquivos = gerador.gerar_para_vaga(conexao, dados, id_vaga)
+        marcar("curriculo", "parado", "currículo e carta prontos")
+        return arquivos
     except Exception as erro:
         print(f"  [aviso] não consegui gerar currículo e carta: {erro}")
+        marcar("curriculo", "erro", "não consegui gerar os arquivos")
         return []
 
 

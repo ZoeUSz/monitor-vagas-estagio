@@ -32,6 +32,7 @@ import requests
 from app import config  # noqa: F401  (carrega o .env)
 from app.alertas.telegram import DECISOES, URL_TELEGRAM, chamar_telegram, enviar_mensagem, teclado_decisao
 from app.banco import conectar_banco
+from app.status import marcar
 from app.util import configurar_terminal
 
 ESPERA_POR_NOVIDADE = 50   # segundos que cada pergunta ao Telegram fica esperando
@@ -241,6 +242,7 @@ def main():
 
         for novidade in novidades:
             deslocamento = novidade["update_id"] + 1  # marca como lida, para não tratar duas vezes
+            marcar("bot", "trabalhando", "anotando sua resposta...")
             try:
                 if "callback_query" in novidade:
                     tratar_clique(token, chat_id, banco, novidade["callback_query"])
@@ -248,6 +250,8 @@ def main():
                     tratar_mensagem(token, chat_id, banco, novidade["message"])
             except Exception as erro:
                 log(f"erro ao tratar uma novidade: {erro}")
+        # "Estou vivo": o escritório 2D mostra o bot de plantão enquanto isto se repete.
+        marcar("bot", "parado", "de plantão no Telegram")
 
 
 if __name__ == "__main__":
