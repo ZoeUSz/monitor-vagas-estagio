@@ -1,7 +1,14 @@
-# Banco de dados do monitor de vagas (PostgreSQL em Docker).
-# Subir:   docker compose up -d
-# Parar:   docker compose down        (os dados continuam no volume)
-# Apagar tudo, inclusive os dados:  docker compose down -v
+# Monitor de vagas: banco PostgreSQL + o próprio monitor, ambos em Docker.
+#
+# Banco:
+#   Subir:   docker compose up -d          (sobe só o banco)
+#   Parar:   docker compose down           (os dados continuam no volume)
+#   Apagar tudo, inclusive os dados:  docker compose down -v
+#
+# Monitor (coletor -> triagem -> alertas), rodando dentro de um container:
+#   docker compose run --rm --build monitor
+#   É este comando que o cron da Oracle Cloud chama. No PC você pode continuar
+#   usando "python monitor.py" normalmente.
 
 services:
   db:
@@ -13,6 +20,21 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
       TZ: America/Sao_Paulo
+    # Configuração para gastar pouca memória (o servidor da Oracle tem só 1 GB).
+    # O banco tem poucos milhares de linhas, então isso sobra.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - work_mem=2MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - max_connections=20
+      - -c
+      - effective_cache_size=128MB
+    mem_limit: 256m
     ports:
       # Só aceita conexão da própria máquina (127.0.0.1).
       # Assim o banco não fica exposto na internet quando rodar na Oracle Cloud.
@@ -22,9 +44,30 @@ services:
       - dados_postgres:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
       retries: 5
+      start_period: 20s
+
+  monitor:
+    build: .
+    image: monitor-vagas:latest
+    # "profiles" faz o "docker compose up -d" NÃO subir o monitor junto com o banco.
+    # Ele só roda quando chamado com "docker compose run --rm monitor".
+    profiles: ["monitor"]
+    env_file: .env
+    environment:
+      # Dentro do Docker o banco é encontrado pelo nome do serviço ("db"), na porta interna 5432.
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      TZ: America/Sao_Paulo
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 256m
+    volumes:
+      # Os registros ficam na pasta logs/ do projeto, fora do container.
+      - ./logs:/app/logs
 
 volumes:
   dados_postgres:

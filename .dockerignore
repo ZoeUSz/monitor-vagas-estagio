@@ -1,0 +1,13 @@
+# Arquivos que NÃO entram na imagem do Docker.
+# O .env entra pelo "env_file" do docker-compose, nunca dentro da imagem.
+.env
+.git
+.venv
+venv
+__pycache__
+*.pyc
+logs
+Contexto
+*.pdf
+*.docx
+.vscode
