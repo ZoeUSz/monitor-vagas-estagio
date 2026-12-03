@@ -20,3 +20,6 @@ Contexto/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Registros de execução
+logs/

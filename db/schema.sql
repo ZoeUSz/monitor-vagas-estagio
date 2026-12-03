@@ -36,3 +36,6 @@ ALTER TABLE vagas ADD COLUMN IF NOT EXISTS triada_em      TIMESTAMPTZ;
 CREATE INDEX IF NOT EXISTS idx_vagas_aprovada    ON vagas (aprovada);
 CREATE INDEX IF NOT EXISTS idx_vagas_coletada_em ON vagas (coletada_em);
 CREATE INDEX IF NOT EXISTS idx_vagas_nota        ON vagas (nota);
+
+-- Etapa 3: alertas no Telegram. Guarda quando a vaga foi avisada, para não avisar duas vezes.
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS notificada_em  TIMESTAMPTZ;

@@ -10,6 +10,8 @@ Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL
 - `coletor_gupy.py`: o coletor do Gupy.
 - `triagem.py`: dá uma nota de 0 a 10 para cada vaga aprovada, com justificativa, e mostra o ranking.
 - `perfil.py`: as habilidades e os pesos que a triagem usa (sem dados pessoais).
+- `alertas_telegram.py`: avisa no Telegram as vagas novas com nota boa, uma vez só por vaga.
+- `monitor.py`: roda coletor, triagem e alertas em sequência e grava um registro em `logs/`. É o que o agendador chama.
 - `requirements.txt`: bibliotecas Python.
 
 ## Passo a passo (Windows, no VS Code)
@@ -30,6 +32,17 @@ Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL
    `python triagem.py`
    Depois de mudar o `perfil.py`, recalcule tudo com `python triagem.py --refazer`.
    Para ver só as melhores: `python triagem.py --minimo 7`
+7. Configure o Telegram (veja abaixo) e rode tudo de uma vez:
+   `python monitor.py`
+
+## Telegram
+
+1. No Telegram, abra uma conversa com @BotFather, mande `/newbot`, escolha um nome e um usuário terminado em `bot`.
+2. Copie o token que ele devolve para `TELEGRAM_BOT_TOKEN` no `.env`. O token é um segredo: nunca coloque no código.
+3. Abra o seu bot novo e mande `/start`.
+4. Rode `python alertas_telegram.py --descobrir-chat-id` e copie o número para `TELEGRAM_CHAT_ID` no `.env`.
+5. Teste: `python alertas_telegram.py --teste`
+6. A nota mínima para avisar fica em `NOTA_MINIMA_ALERTA` no `.env` (padrão 7).
 
 Para testar sem Docker: `python coletor_gupy.py --sem-banco`
 Para ver por que cada estágio foi descartado: `python coletor_gupy.py --mostrar-descartadas`
