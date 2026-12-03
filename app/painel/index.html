@@ -110,7 +110,7 @@
         <div class="numeros" id="numeros"></div>
       </section>
       <section class="cartao">
-        <h2>Últimas vagas boas</h2>
+        <h2 id="titulo-ultimas">Últimas vagas boas</h2>
         <ul id="ultimas"><li class="vaga">carregando…</li></ul>
       </section>
     </div>
@@ -896,9 +896,10 @@ function preencherPainel(dados) {
     const s = document.createElement("span"); s.textContent = nome;
     d.append(b, s); numeros.append(d);
   }
+  if (dados.nota_minima != null) document.getElementById("titulo-ultimas").textContent = `Últimas vagas boas (nota ${Number(dados.nota_minima).toFixed(1)} ou mais)`;
   const ul = document.getElementById("ultimas");
   ul.textContent = "";
-  if (!(dados.ultimas || []).length) { const li = document.createElement("li"); li.className = "vaga"; li.textContent = "Nenhuma vaga ainda."; ul.append(li); }
+  if (!(dados.ultimas || []).length) { const li = document.createElement("li"); li.className = "vaga"; li.textContent = "Nenhuma vaga com nota boa ainda."; ul.append(li); }
   for (const v of dados.ultimas || []) {
     const li = document.createElement("li"); li.className = "vaga";
     const nota = document.createElement("span"); nota.className = "nota"; nota.textContent = Number(v.nota).toFixed(1);
