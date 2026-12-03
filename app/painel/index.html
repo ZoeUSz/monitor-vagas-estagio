@@ -113,9 +113,33 @@ const DEMO = new URLSearchParams(location.search).has("demo");
 
 function sorteio(a, b) { return a + Math.random() * (b - a); }
 
-function pontoNoDescanso() {
-  if (Math.random() < 0.25) return { x: sorteio(COPA.x + 30, COPA.x + COPA.w - 30), y: sorteio(COPA.y + 40, 470), zona: "copa" };
-  return { x: sorteio(DESCANSO.x + 30, DESCANSO.x + DESCANSO.w - 30), y: sorteio(DESCANSO.y + 40, DESCANSO.y + DESCANSO.h - 16), zona: "faixa" };
+// Cantos do descanso onde o boneco faz alguma coisa. Cada canto aceita um boneco por vez.
+const ESPACOS = [
+  { x: 150, y: 584, zona: "faixa", acao: "sofa" },   { x: 200, y: 584, zona: "faixa", acao: "sofa" },
+  { x: 450, y: 584, zona: "faixa", acao: "sofa" },   { x: 500, y: 584, zona: "faixa", acao: "sofa" },
+  { x: 646, y: 540, zona: "faixa", acao: "planta" }, { x: 300, y: 604, zona: "faixa", acao: "cafe" },
+  { x: 940, y: 372, zona: "copa",  acao: "cafe" },   { x: 813, y: 380, zona: "copa",  acao: "agua" },
+  { x: 846, y: 470, zona: "copa",  acao: "cafe" },   { x: 904, y: 470, zona: "copa",  acao: "cafe" },
+];
+
+function espacoOcupado(i, eu) {
+  return Object.values(bonecos).some(o => o !== eu && o.alvoFinal && o.alvoFinal.espaco === i);
+}
+
+// Escolhe para onde ir no descanso: quase sempre um canto livre com atividade, às vezes um passeio.
+function pontoNoDescanso(eu, soAcao) {
+  const livres = ESPACOS.map((e, i) => i).filter(i => !espacoOcupado(i, eu) && (!soAcao || ESPACOS[i].acao === soAcao));
+  if (livres.length && (soAcao || Math.random() < 0.7)) {
+    const i = livres[(Math.random() * livres.length) | 0];
+    return { ...ESPACOS[i], espaco: i };
+  }
+  for (let tentativa = 0; tentativa < 10; tentativa++) {   // passeio, longe dos outros
+    const p = Math.random() < 0.25
+      ? { x: sorteio(COPA.x + 30, COPA.x + COPA.w - 30), y: sorteio(COPA.y + 140, 400), zona: "copa" }
+      : { x: sorteio(DESCANSO.x + 30, DESCANSO.x + DESCANSO.w - 30), y: sorteio(DESCANSO.y + 40, DESCANSO.y + DESCANSO.h - 16), zona: "faixa" };
+    const perto = Object.values(bonecos).some(o => o !== eu && o.alvoFinal && Math.hypot(o.alvoFinal.x - p.x, o.alvoFinal.y - p.y) < 45);
+    if (!perto || tentativa === 9) return { ...p, espaco: null, acao: null };
+  }
 }
 
 const HUB_COPA = { x: COPA.x + COPA.w / 2, y: CORREDOR_Y };
@@ -133,21 +157,25 @@ function rota(b, destino) {
     pts.push(HUB_COPA);
   }
   if (destino === "descanso") {
-    const alvo = pontoNoDescanso();
+    // O bot desligado vai direto dormir no sofá.
+    const alvo = pontoNoDescanso(b, b.info && b.info.situacao === "desligado" && b.nome === "bot" ? "sofa" : null);
     pts.push(HUB_COPA);
     if (alvo.zona === "faixa") pts.push(HUB_BAIXO);
     pts.push(alvo);
-    return { pts, zona: alvo.zona };
+    return { pts, alvo };
   }
   const s = SALAS[destino];
-  pts.push({ x: s.porta.x, y: CORREDOR_Y }, { x: s.porta.x, y: s.porta.y }, { x: s.mesa.x, y: s.mesa.y });
-  return { pts, zona: null };
+  const alvo = { x: s.mesa.x, y: s.mesa.y, zona: null, espaco: null, acao: null };
+  pts.push({ x: s.porta.x, y: CORREDOR_Y }, { x: s.porta.x, y: s.porta.y }, alvo);
+  return { pts, alvo };
 }
 
 function criarBoneco(nome) {
-  const p = pontoNoDescanso();
-  return { nome, x: p.x, y: p.y, lugar: "descanso", zona: p.zona, caminho: [], destino: "descanso",
-           espera: sorteio(0, 3), passo: 0, info: null, rotulo: nome };
+  const b = { nome, lugar: "descanso", caminho: [], destino: "descanso", acao: null,
+              espera: sorteio(0, 3), passo: 0, info: null, rotulo: nome };
+  const p = pontoNoDescanso(b);
+  Object.assign(b, { x: p.x, y: p.y, zona: p.zona, alvoFinal: p, acao: p.acao });
+  return b;
 }
 
 // Para onde o boneco deve ir, de acordo com o estado que veio do banco.
@@ -162,10 +190,11 @@ function aplicarEstado(agentes) {
     b.rotulo = a.rotulo;
     b.info = a;
     const destino = destinoDe(a);
-    if (destino !== b.destino) {
+    const botFoiDormir = a.nome === "bot" && a.situacao === "desligado" && b.acao !== "sofa" && !b.caminho.length;
+    if (destino !== b.destino || botFoiDormir) {
       b.destino = destino;
       const r = rota(b, destino);
-      b.caminho = r.pts; b.zonaFinal = r.zona; b.espera = 0;
+      b.caminho = r.pts; b.alvoFinal = r.alvo; b.acao = null; b.espera = 0;
     }
   }
 }
@@ -193,8 +222,9 @@ function atualizarBoneco(b, dt) {
       b.x = alvo.x; b.y = alvo.y; b.caminho.shift();
       if (!b.caminho.length) {
         b.lugar = b.destino === "descanso" ? "descanso" : b.destino;
-        b.zona = b.zonaFinal;
-        b.espera = sorteio(2, 6);
+        b.zona = b.alvoFinal.zona;
+        b.acao = b.alvoFinal.acao;
+        b.espera = b.acao ? sorteio(8, 16) : sorteio(2, 5);   // num canto com atividade fica mais tempo
       }
     } else {
       b.x += dx / dist * vel; b.y += dy / dist * vel;
@@ -203,13 +233,15 @@ function atualizarBoneco(b, dt) {
     return;
   }
   // Parado no descanso: de vez em quando escolhe outro canto para passear.
-  if (b.destino === "descanso" && b.info && b.info.situacao !== "desligado") {
+  const dormindo = b.nome === "bot" && b.info && b.info.situacao === "desligado";
+  if (b.destino === "descanso" && !dormindo) {
     b.espera -= dt;
     if (b.espera <= 0) {
-      const alvo = pontoNoDescanso();
+      const alvo = pontoNoDescanso(b);
       // Entre a copa e a faixa de baixo passa sempre pelo canto onde elas se encontram.
       b.caminho = alvo.zona === b.zona ? [alvo] : [HUB_BAIXO, alvo];
-      b.zonaFinal = alvo.zona;
+      b.alvoFinal = alvo;
+      b.acao = null;
     }
   }
 }
@@ -267,9 +299,52 @@ function desenharSala(nome, s) {
   mesa(s.mesa.x, s.mesa.y - 30, ativo, true);
   mesa(s.x + 40, s.mesa.y - 30, false, false);
   mesa(s.x + s.w - 40, s.mesa.y - 30, false, false);
-  // estante e um quadro na parede (enfeites)
+  // estante (enfeite comum) e o quadro + objeto que identificam a sala
   ret(s.x + 12, s.y + 34, 30, 40, "#4a3b2c"); ret(s.x + 15, s.y + 40, 8, 10, "#c0504d"); ret(s.x + 25, s.y + 40, 6, 10, "#4f81bd"); ret(s.x + 15, s.y + 56, 22, 3, "#6b5440");
-  ret(s.x + s.w - 52, s.y + 36, 36, 24, "#e6e9ef"); ret(s.x + s.w - 48, s.y + 40, 28, 16, "#9bbbd4");
+  ret(s.x + s.w - 52, s.y + 34, 38, 28, "#e6e9ef");
+  const qx = s.x + s.w - 33, qy = s.y + 48;           // centro do quadro
+  const px = s.x + 34, py = s.y + s.h - 40;            // canto de baixo, onde fica o objeto
+  const t = performance.now();
+  const piscar = ((t / 400) | 0) % 2 === 0;
+  if (nome === "gupy") {                               // lupa e arquivo de pastas
+    ctx.strokeStyle = "#3b4252"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(qx - 3, qy - 3, 6, 0, 7); ctx.stroke();
+    ret(qx + 2, qy + 2, 6, 3, "#3b4252");
+    ret(px - 14, py - 20, 28, 38, "#7d8696");
+    for (let i = 0; i < 3; i++) { ret(px - 12, py - 18 + i * 12, 24, 10, "#9aa3b2"); ret(px - 3, py - 14 + i * 12, 6, 2, "#4a5160"); }
+  } else if (nome === "email") {                       // envelope e pilha de cartas
+    ret(qx - 11, qy - 7, 22, 14, "#f5e6c8"); ctx.strokeStyle = "#b39b6e"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(qx - 11, qy - 7); ctx.lineTo(qx, qy + 1); ctx.lineTo(qx + 11, qy - 7); ctx.stroke();
+    for (let i = 0; i < 4; i++) ret(px - 14 + (i % 2) * 3, py + 6 - i * 6, 26, 6, i % 2 ? "#f5e6c8" : "#e8d4ab");
+    ret(px + 20, py - 18, 14, 24, "#c0504d"); ret(px + 22, py - 14, 10, 3, "#2b2f36");   // caixa de correio
+  } else if (nome === "jooble") {                      // mapa-múndi e globo
+    ret(qx - 13, qy - 8, 26, 16, "#61afef"); ret(qx - 9, qy - 5, 7, 5, "#5ec48a"); ret(qx + 2, qy - 2, 8, 6, "#5ec48a");
+    ctx.fillStyle = "#3f7fbf"; ctx.beginPath(); ctx.arc(px, py - 8, 12, 0, 7); ctx.fill();
+    ret(px - 6, py - 14, 7, 5, "#5ec48a"); ret(px + 2, py - 6, 6, 5, "#5ec48a");
+    ret(px - 2, py + 4, 4, 8, "#6b5440"); ret(px - 8, py + 12, 16, 4, "#6b5440");
+  } else if (nome === "triagem") {                     // estrelas de nota e balança
+    ctx.fillStyle = "#e5c07b"; ctx.font = "bold 10px system-ui"; ctx.fillText("★★★", qx - 15, qy + 4);
+    ret(px - 1, py - 22, 3, 30, "#c8a95a"); ret(px - 18, py - 20, 37, 3, "#c8a95a");
+    ret(px - 22, py - 10, 12, 3, "#c8a95a"); ret(px + 11, py - 10, 12, 3, "#c8a95a");
+    ret(px - 8, py + 8, 17, 4, "#8a7440");
+  } else if (nome === "telegram") {                    // aviãozinho de papel e antena
+    ctx.fillStyle = "#4fb3e8"; ctx.beginPath(); ctx.moveTo(qx - 12, qy); ctx.lineTo(qx + 12, qy - 8); ctx.lineTo(qx + 2, qy + 8); ctx.closePath(); ctx.fill();
+    ret(px - 12, py, 24, 12, "#2b2f36"); ret(px - 8, py - 22, 2, 22, "#9aa3b2"); ret(px + 6, py - 22, 2, 22, "#9aa3b2");
+    ret(px - 6, py + 4, 3, 3, piscar ? "#5ec48a" : "#2f5a3f"); ret(px, py + 4, 3, 3, piscar ? "#2f5a3f" : "#5ec48a");
+  } else if (nome === "curriculo") {                   // folha de currículo e impressora
+    ret(qx - 8, qy - 10, 16, 20, "#ffffff"); for (let i = 0; i < 4; i++) ret(qx - 5, qy - 6 + i * 4, i ? 10 : 6, 2, "#9aa3b2");
+    ret(px - 18, py - 10, 36, 18, "#d7dbe2"); ret(px - 14, py - 16, 28, 6, "#b8bec9"); ret(px + 10, py - 6, 4, 3, ativo ? "#5ec48a" : "#555");
+    const saida = ativo ? ((t / 120) | 0) % 14 : 4;
+    ret(px - 10, py + 8, 20, saida, "#ffffff");
+  } else if (nome === "bot") {                         // rosto de robô e rack de servidores
+    ret(qx - 9, qy - 8, 18, 16, "#aeb6c4"); ret(qx - 5, qy - 4, 3, 3, "#61afef"); ret(qx + 2, qy - 4, 3, 3, "#61afef"); ret(qx - 4, qy + 3, 8, 2, "#2b2f36");
+    ret(px - 14, py - 30, 28, 46, "#20242d");
+    for (let i = 0; i < 4; i++) {
+      ret(px - 12, py - 28 + i * 11, 24, 9, "#2e3440");
+      const aceso = ativo && (((t / 250) | 0) + i) % 3 !== 0;
+      ret(px + 6, py - 25 + i * 11, 3, 3, aceso ? "#5ec48a" : "#3b4252");
+      ret(px + 1, py - 25 + i * 11, 3, 3, aceso && i % 2 ? "#61afef" : "#3b4252");
+    }
+  }
 }
 
 function mesa(x, y, ligado, principal) {
@@ -293,7 +368,7 @@ function desenharBoneco(b) {
   const v = VISUAL[b.nome] || { camisa: "#aaa", cabelo: "#333" };
   const sit = b.info ? b.info.situacao : "parado";
   const andando = b.caminho.length > 0;
-  const sentado = !andando && b.lugar !== "descanso";
+  const sentado = !andando && (b.lugar !== "descanso" || b.acao === "sofa");
   const x = Math.round(b.x), y = Math.round(b.y);
   const apagado = sit === "desligado";
   ctx.globalAlpha = apagado ? 0.45 : 1;
@@ -321,22 +396,67 @@ function desenharBoneco(b) {
       ret(x - 12, y - 18 - (t % 2), 3, 3, "#f1c9a5"); ret(x + 9, y - 18 - ((t + 1) % 2), 3, 3, "#f1c9a5");
     }
   }
+  if (!andando) desenharAtividade(b, x, y);
   ctx.globalAlpha = 1;
-
-  // nome embaixo
-  ctx.font = "11px system-ui"; ctx.textAlign = "center";
-  ctx.fillStyle = "rgba(0,0,0,.55)";
-  const largura = ctx.measureText(b.rotulo).width + 8;
-  ctx.fillRect(x - largura / 2, y + 5, largura, 14);
-  ctx.fillStyle = selecionado === b.nome ? "#e5c07b" : "#e6e9ef";
-  ctx.fillText(b.rotulo, x, y + 16);
-  ctx.textAlign = "left";
 
   // balão: trabalhando, erro, plantão ou dormindo
   if (sit === "trabalhando" && !andando) balao(x, y - 52, b.info.detalhe || "trabalhando...", "#e6e9ef", "#1b1f27");
   else if (sit === "erro") balao(x, y - 52, "! " + (b.info.detalhe || "erro"), "#ffd7da", "#7a1f28");
-  else if (sit === "desligado" && b.nome === "bot") balao(x, y - 52, "zzz (bot desligado)", "#9aa3b2", "#1b1f27");
+  else if (sit === "desligado" && b.nome === "bot" && !andando) zzz(x, y);
   else if (selecionado === b.nome && b.info) balao(x, y - 52, b.info.detalhe || "", "#e6e9ef", "#1b1f27");
+}
+
+// O que o boneco faz no descanso: café, água, regar a planta (o sofá já é a pose sentada).
+function desenharAtividade(b, x, y) {
+  const t = performance.now() / 300;
+  if (b.acao === "cafe" && b.nome !== "bot") {
+    const gole = Math.sin(t / 2) > 0.85 ? -8 : 0;                    // de vez em quando leva à boca
+    ret(x + 9, y - 24 + gole, 6, 7, "#f5f1e8"); ret(x + 15, y - 22 + gole, 2, 4, "#f5f1e8");
+    ret(x + 10, y - 23 + gole, 4, 2, "#6b4a2e");
+    for (let i = 0; i < 3; i++) {                                     // fumacinha
+      const fy = ((t * 6 + i * 5) % 14) | 0;
+      ret(x + 10 + (i % 2) * 3, y - 28 + gole - fy, 2, 2, `rgba(230,230,230,${0.6 - fy / 25})`);
+    }
+  } else if (b.acao === "agua" && b.nome !== "bot") {
+    ret(x + 9, y - 22, 5, 6, "#bfe3ff"); ret(x + 10, y - 20, 3, 3, "#61afef");
+  } else if (b.acao === "planta" && b.nome !== "bot") {
+    ret(x - 20, y - 22, 9, 7, "#4ea860"); ret(x - 24, y - 24, 5, 2, "#4ea860");  // regador
+    for (let i = 0; i < 3; i++) {
+      const gy = ((t * 8 + i * 4) % 12) | 0;
+      ret(x - 26 - i * 2, y - 20 + gy, 2, 2, "#61afef");
+    }
+  }
+}
+
+function zzz(x, y) {
+  const t = performance.now() / 700;
+  ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#9aa3b2";
+  for (let i = 0; i < 3; i++) {
+    const fase = (t + i / 3) % 1;
+    ctx.globalAlpha = 1 - fase;
+    ctx.fillText("z", x + 8 + fase * 10 + i * 3, y - 42 - fase * 18);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Nomes embaixo dos bonecos, sem um ficar em cima do outro.
+function desenharRotulos(lista) {
+  const ocupados = [];
+  ctx.font = "11px system-ui"; ctx.textAlign = "center";
+  for (const b of lista) {
+    const x = Math.round(b.x), largura = ctx.measureText(b.rotulo).width + 8;
+    let y = Math.round(b.y) + 5;
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+      const bate = ocupados.some(r => x - largura / 2 < r.x + r.w && x + largura / 2 > r.x && y < r.y + 14 && y + 14 > r.y);
+      if (!bate) break;
+      y += 14;
+    }
+    ocupados.push({ x: x - largura / 2, y, w: largura });
+    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(x - largura / 2, y, largura, 14);
+    ctx.fillStyle = selecionado === b.nome ? "#e5c07b" : "#e6e9ef";
+    ctx.fillText(b.rotulo, x, y + 11);
+  }
+  ctx.textAlign = "left";
 }
 
 function balao(x, y, texto, corFundo, corTexto) {
@@ -357,6 +477,7 @@ function quadro(agora) {
   const lista = Object.values(bonecos);
   for (const b of lista) atualizarBoneco(b, dt);
   lista.sort((a, b) => a.y - b.y).forEach(desenharBoneco);   // quem está mais embaixo fica na frente
+  desenharRotulos(lista);
   requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
