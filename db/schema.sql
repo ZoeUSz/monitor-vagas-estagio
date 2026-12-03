@@ -57,3 +57,12 @@ CREATE TABLE IF NOT EXISTS agentes_status (
     atualizado_em  TIMESTAMPTZ NOT NULL DEFAULT now(),
     ultimo_fim     TIMESTAMPTZ                     -- quando terminou o último trabalho
 );
+
+-- Etapa 10b: o que aconteceu, para o painel "O que está acontecendo" do escritório 2D.
+CREATE TABLE IF NOT EXISTS eventos (
+    id         SERIAL PRIMARY KEY,
+    agente     TEXT        NOT NULL,
+    texto      TEXT        NOT NULL,
+    criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_eventos_criado_em ON eventos (criado_em);

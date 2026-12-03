@@ -287,6 +287,8 @@ def main():
             break  # para aqui; as que faltaram serão enviadas na próxima execução
         marcar_como_avisada(conexao, vaga[0], enviada.get("message_id"))
         enviadas += 1
+        from app.status import evento
+        evento("telegram", f"📱 avisou: {vaga[3].strip()[:80]}")
         time.sleep(PAUSA_ENTRE_MENSAGENS)
 
         # Currículo e carta da vaga, logo abaixo do alerta. Se falhar, o alerta já foi.

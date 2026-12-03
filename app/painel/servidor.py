@@ -30,7 +30,8 @@ from pathlib import Path
 
 from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_banco
-from app.status import AGENTES
+from app.alertas.telegram import DECISOES, chamar_telegram, teclado_decisao
+from app.status import AGENTES, evento
 
 PASTA = Path(__file__).resolve().parent
 PAGINA = PASTA / "index.html"
@@ -99,10 +100,75 @@ def montar_estado():
         LIMIT 8
     """)
 
-    dados = {"agentes": agentes, "contagens": contagens, "ultimas": ultimas,
+    # Número na plaquinha de cada sala: o que aquele agente fez hoje.
+    salas = consultar("""
+        SELECT count(*) FILTER (WHERE coletada_em >= current_date AND fonte = 'gupy')            AS gupy,
+               count(*) FILTER (WHERE coletada_em >= current_date
+                                AND fonte NOT IN ('gupy', 'jooble'))                            AS email,
+               count(*) FILTER (WHERE coletada_em >= current_date AND fonte = 'jooble')          AS jooble,
+               count(*) FILTER (WHERE triada_em >= current_date)                                 AS triagem,
+               count(*) FILTER (WHERE notificada_em >= current_date)                             AS telegram,
+               count(*) FILTER (WHERE documentos_em >= current_date)                             AS curriculo,
+               count(*) FILTER (WHERE notificada_em IS NOT NULL AND decisao IS NULL
+                                AND (prazo_inscricao IS NULL OR prazo_inscricao >= current_date)) AS bot
+        FROM vagas
+    """)[0]
+
+    # A vaga avisada mais recente que ainda espera 👍/👎 (aparece no balão do Mensageiro).
+    pendente = consultar("""
+        SELECT id, titulo, empresa, nota, url FROM vagas
+        WHERE notificada_em IS NOT NULL AND decisao IS NULL
+          AND (prazo_inscricao IS NULL OR prazo_inscricao >= current_date)
+        ORDER BY notificada_em DESC, nota DESC
+        LIMIT 1
+    """)
+
+    eventos = consultar("SELECT id, agente, texto, criado_em FROM eventos ORDER BY id DESC LIMIT 12")
+
+    dados = {"agentes": agentes, "contagens": contagens, "ultimas": ultimas, "salas": salas,
+             "pendente": pendente[0] if pendente else None, "eventos": eventos,
              "agora": datetime.now().astimezone()}
     _cache.update(quando=agora, dados=dados)
     return dados
+
+
+def gravar_decisao(id_vaga, decisao):
+    """
+    Mesma coisa que o botão do Telegram: grava a decisão e troca os botões da mensagem
+    no Telegram, para os dois lugares mostrarem o mesmo. Devolve o título da vaga (ou None).
+    """
+    global _conexao
+    if _conexao is None or _conexao.closed:
+        _conexao = conectar_banco()
+    with _conexao.cursor() as cursor:
+        cursor.execute("""
+            UPDATE vagas SET decisao = %s::text,
+                             decidida_em = CASE WHEN %s::text IS NULL THEN NULL ELSE now() END
+            WHERE id = %s
+            RETURNING titulo, mensagem_telegram
+        """, (decisao, decisao, id_vaga))
+        linha = cursor.fetchone()
+    _conexao.commit()
+    if linha is None:
+        return None
+    titulo, id_mensagem = linha[0].strip(), linha[1]
+
+    token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+    chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
+    if token and chat_id and id_mensagem:
+        try:
+            chamar_telegram(token, "editMessageReplyMarkup", {
+                "chat_id": chat_id, "message_id": id_mensagem,
+                "reply_markup": teclado_decisao(id_vaga, decisao),
+            })
+        except Exception as erro:
+            if "not modified" not in str(erro):
+                print(f"[aviso] não consegui trocar os botões no Telegram: {erro}", flush=True)
+
+    rotulo = DECISOES[decisao] if decisao else "↩️ desfeito"
+    evento("telegram", f"{rotulo} (pelo escritório): {titulo[:70]}")
+    _cache["dados"] = None  # a página vê a mudança na próxima pergunta
+    return titulo
 
 
 def para_json(valor):
@@ -154,6 +220,51 @@ class Pedido(BaseHTTPRequestHandler):
                 self.responder(503, "application/json; charset=utf-8", corpo.encode("utf-8"))
         else:
             self.responder(404, "text/plain; charset=utf-8", b"nao encontrado")
+
+    def mesma_origem(self):
+        """
+        Só aceita o clique se vier da própria página do escritório, aberta em 127.0.0.1/localhost
+        (pelo túnel SSH ou no PC). Impede que outro site mande decisões pelo seu navegador.
+        """
+        host = self.headers.get("Host", "")
+        nome = host.rsplit(":", 1)[0] if not host.startswith("[") else host.split("]")[0] + "]"
+        if nome not in ("127.0.0.1", "localhost", "[::1]"):
+            return False
+        origem = self.headers.get("Origin")
+        if origem is not None and origem != f"http://{host}":
+            return False
+        return self.headers.get("Content-Type", "").split(";")[0].strip() == "application/json"
+
+    def do_POST(self):
+        if not self.autorizado():
+            return
+        if self.path.split("?")[0] != "/api/decisao":
+            self.responder(404, "text/plain; charset=utf-8", b"nao encontrado")
+            return
+        if not self.mesma_origem():
+            self.responder(403, "application/json; charset=utf-8", b'{"erro": "origem recusada"}')
+            return
+        try:
+            tamanho = min(int(self.headers.get("Content-Length") or 0), 1000)
+            pedido = json.loads(self.rfile.read(tamanho) or b"{}")
+            id_vaga = int(pedido.get("id"))
+            decisao = pedido.get("decisao")
+            if decisao is not None and decisao not in DECISOES:
+                raise ValueError("decisão desconhecida")
+        except (TypeError, ValueError):
+            self.responder(400, "application/json; charset=utf-8", b'{"erro": "pedido invalido"}')
+            return
+        try:
+            titulo = gravar_decisao(id_vaga, decisao)
+        except Exception as erro:
+            corpo = json.dumps({"erro": f"banco indisponível: {erro.__class__.__name__}"})
+            self.responder(503, "application/json; charset=utf-8", corpo.encode("utf-8"))
+            return
+        if titulo is None:
+            self.responder(404, "application/json; charset=utf-8", b'{"erro": "vaga nao encontrada"}')
+            return
+        corpo = json.dumps({"ok": True, "titulo": titulo}, ensure_ascii=False)
+        self.responder(200, "application/json; charset=utf-8", corpo.encode("utf-8"))
 
     def log_message(self, formato, *args):
         pass  # não enche o log com cada pedido da página

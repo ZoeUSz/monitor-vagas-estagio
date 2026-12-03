@@ -194,13 +194,21 @@ def triar_pendentes(conexao, refazer):
         cursor.execute(f"SELECT id, titulo, descricao, modelo_trabalho, motivo FROM vagas WHERE {filtro}")
         vagas = cursor.fetchall()
 
+        boas = []
         for id_vaga, titulo, descricao, modelo, motivo in vagas:
             nota, area, justificativa = triar_vaga(titulo, descricao, modelo, motivo)
             cursor.execute(
                 "UPDATE vagas SET nota = %s, area = %s, justificativa = %s, triada_em = now() WHERE id = %s",
                 (nota, area, justificativa, id_vaga),
             )
+            if nota >= 7:
+                boas.append((nota, titulo.strip()))
     conexao.commit()
+    if not refazer:
+        # Mostra no painel do escritório 2D as vagas boas que acabaram de ganhar nota.
+        from app.status import evento
+        for nota, titulo in boas[:10]:
+            evento("triagem", f"⭐ nota {nota}: {titulo[:80]}")
     return len(vagas)
 
 

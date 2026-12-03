@@ -50,9 +50,29 @@ def _conectar():
     return _conexao
 
 
-def marcar(nome, estado, detalhe=""):
-    """Grava o estado de um agente. estado: 'trabalhando', 'parado' ou 'erro'."""
+def evento(agente, texto):
+    """Anota uma linha no painel "O que está acontecendo". Guarda só os últimos 7 dias."""
     global _conexao
+    try:
+        conexao = _conectar()
+        conexao.execute("INSERT INTO eventos (agente, texto) VALUES (%s, %s)", (agente, (texto or "")[:160]))
+        conexao.execute("DELETE FROM eventos WHERE criado_em < now() - interval '7 days'")
+    except Exception:
+        try:
+            _conexao.close()
+        except Exception:
+            pass
+        _conexao = None
+
+
+def marcar(nome, estado, detalhe="", anotar=True):
+    """
+    Grava o estado de um agente. estado: 'trabalhando', 'parado' ou 'erro'.
+    anotar=True também põe uma linha no painel de atividades (o bot não anota o "estou vivo").
+    """
+    global _conexao
+    if anotar and nome:
+        evento(nome, ("⚠️ " if estado == "erro" else "") + (detalhe or estado))
     sql = """
         INSERT INTO agentes_status (nome, estado, detalhe, atualizado_em, ultimo_fim)
         VALUES (%(nome)s, %(estado)s, %(detalhe)s, now(), CASE WHEN %(estado)s = 'trabalhando' THEN NULL ELSE now() END)
