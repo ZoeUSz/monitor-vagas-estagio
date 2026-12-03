@@ -1,0 +1,22 @@
+# Segredos: nunca versionar
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Documentos pessoais (currículo e contexto ficam só na sua máquina)
+Contexto/
+*.pdf
+*.docx
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
