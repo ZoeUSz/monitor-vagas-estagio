@@ -322,6 +322,7 @@ def ler_emails(dias):
         print(f"Não achei a pasta/marcador '{pasta}'. Confira EMAIL_PASTA no .env.")
         caixa.logout()
         sys.exit(1)
+    print(f"Conectado ao e-mail {usuario} (pasta {pasta}, só leitura).")
 
     desde = (date.today() - timedelta(days=dias)).strftime("%d-%b-%Y")
     _, resultado = caixa.search(None, "SINCE", desde)
