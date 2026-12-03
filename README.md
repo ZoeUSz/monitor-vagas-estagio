@@ -13,7 +13,8 @@ monitor-vagas-estagio/
 │   ├── banco.py            # conexão com o PostgreSQL
 │   ├── util.py             # funções pequenas usadas por todos
 │   ├── coletores/
-│   │   └── gupy.py         # busca vagas no Gupy e grava no banco
+│   │   ├── gupy.py         # busca vagas no Gupy e grava no banco
+│   │   └── email_alertas.py # lê os e-mails de alerta (LinkedIn, Indeed, Catho...) por IMAP
 │   ├── triagem/
 │   │   ├── triagem.py      # dá nota de 0 a 10 e justificativa
 │   │   └── perfil.py       # suas habilidades e pesos (sem dados pessoais)
@@ -57,6 +58,8 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 | Coletar sem banco (teste) | `python -m app.coletores.gupy --sem-banco` |
 | Ver por que estágios foram descartados | `python -m app.coletores.gupy --mostrar-descartadas` |
 | Listar vagas aprovadas do banco | `python -m app.coletores.gupy --todas` |
+| Ler os e-mails de alerta | `python -m app.coletores.email_alertas` |
+| Ver o que ele achou em cada e-mail, sem gravar | `python -m app.coletores.email_alertas --diagnostico` |
 | Dar nota às vagas novas | `python -m app.triagem.triagem` |
 | Ver só as melhores | `python -m app.triagem.triagem --minimo 7` |
 | Recalcular notas depois de mudar o perfil | `python -m app.triagem.triagem --refazer` |
@@ -86,6 +89,21 @@ O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um a
 5. Teste: `python -m app.alertas.telegram --teste`
 6. A nota mínima para avisar fica em `NOTA_MINIMA_ALERTA` no `.env` (padrão 7).
 
+## Alertas por e-mail
+
+Sites como LinkedIn, Indeed, Glassdoor, Catho, Vagas.com, InfoJobs, Nube, CIEE/Cia de Estágios e Cia de Talentos
+não são raspados. Você cria alertas de vaga neles, os alertas chegam num Gmail só para isso, e o coletor
+lê esses e-mails (somente leitura, sem marcar como lido).
+
+1. Crie um Gmail novo (tipo "Para uso pessoal").
+2. Ative a Verificação em duas etapas em https://myaccount.google.com/security
+3. Gere uma senha de app em https://myaccount.google.com/apppasswords (16 letras).
+4. No `.env`, preencha `EMAIL_USUARIO` com o Gmail novo e `EMAIL_SENHA_APP` com a senha de app.
+5. Cadastre alertas de "estágio suporte", "estágio TI", "estágio segurança da informação" etc. em cada site, usando o Gmail novo.
+6. Quando chegarem os primeiros e-mails, rode `python -m app.coletores.email_alertas --diagnostico` para conferir a leitura.
+
+Vagas de e-mail vêm só com título, empresa e cidade. A triagem dá uma nota estimada e avisa para conferir os requisitos no link.
+
 ## Na Oracle Cloud (Linux)
 
 No servidor o monitor roda dentro de um container (`Dockerfile`), então não precisa instalar Python nele.
@@ -103,4 +121,4 @@ Banco e monitor têm limite de 256 MB de memória cada, para não atrapalhar out
 
 ## Sobre os termos de uso
 
-O coletor usa o endereço público que o próprio site portal.gupy.io usa para listar vagas. Não é uma API oficial, então pode mudar sem aviso. O robots.txt do portal permite acesso e não achei proibição de coleta nos termos para candidatos, mas o coletor faz poucas requisições, com pausa entre elas, sem login e sem se candidatar sozinho. Indeed e Glassdoor não são raspados (os termos proíbem): eles entram depois pelos alertas de e-mail.
+O coletor usa o endereço público que o próprio site portal.gupy.io usa para listar vagas. Não é uma API oficial, então pode mudar sem aviso. O robots.txt do portal permite acesso e não achei proibição de coleta nos termos para candidatos, mas o coletor faz poucas requisições, com pausa entre elas, sem login e sem se candidatar sozinho. Indeed, Glassdoor, LinkedIn e os outros sites não são raspados (vários proíbem nos termos): eles entram pelos alertas de e-mail que os próprios sites mandam.
