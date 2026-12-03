@@ -70,8 +70,18 @@ O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um a
 
 ## Na Oracle Cloud (Linux)
 
-Mesmos passos, trocando o passo 4 por `python3 -m venv .venv` e `source .venv/bin/activate`.
+No servidor o monitor roda dentro de um container (`Dockerfile`), então não precisa instalar Python nele.
+
+1. `git clone https://github.com/ZoeUSz/monitor-vagas-estagio.git` e `cd monitor-vagas-estagio`
+2. `cp .env.example .env` e preencha senha e Telegram **antes** de subir o banco.
+3. `sudo docker compose up -d` (sobe só o banco, com pouca memória)
+4. Teste: `sudo docker compose run --rm --build monitor`
+5. Agende no cron (arquivo `/etc/cron.d/monitor-vagas`):
+   `0 11,15,19,23 * * * root cd /home/ubuntu/monitor-vagas-estagio && docker compose run --rm --build monitor >> logs/cron.log 2>&1`
+   (horários em UTC = 8h, 12h, 16h e 20h de Brasília)
+
 O banco só aceita conexão da própria máquina (127.0.0.1), então não precisa abrir porta no firewall.
+Banco e monitor têm limite de 256 MB de memória cada, para não atrapalhar outros serviços do servidor.
 
 ## Sobre os termos de uso
 
