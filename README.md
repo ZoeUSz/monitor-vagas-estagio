@@ -8,6 +8,8 @@ Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL
 - `.env.example`: modelo das configurações. Copie para `.env` e troque a senha.
 - `db/schema.sql`: cria a tabela `vagas`. A regra `UNIQUE (fonte, id_externo)` impede vaga duplicada.
 - `coletor_gupy.py`: o coletor do Gupy.
+- `triagem.py`: dá uma nota de 0 a 10 para cada vaga aprovada, com justificativa, e mostra o ranking.
+- `perfil.py`: as habilidades e os pesos que a triagem usa (sem dados pessoais).
 - `requirements.txt`: bibliotecas Python.
 
 ## Passo a passo (Windows, no VS Code)
@@ -24,6 +26,10 @@ Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL
 5. Rode o coletor:
    `python coletor_gupy.py`
    Na segunda vez, as vagas que já estão no banco não aparecem de novo.
+6. Rode a triagem para ver as vagas por nota:
+   `python triagem.py`
+   Depois de mudar o `perfil.py`, recalcule tudo com `python triagem.py --refazer`.
+   Para ver só as melhores: `python triagem.py --minimo 7`
 
 Para testar sem Docker: `python coletor_gupy.py --sem-banco`
 Para ver por que cada estágio foi descartado: `python coletor_gupy.py --mostrar-descartadas`

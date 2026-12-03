@@ -1,5 +1,6 @@
 -- Esquema do banco do monitor de vagas.
--- O coletor executa este arquivo toda vez que roda; "IF NOT EXISTS" evita erro.
+-- O coletor e a triagem executam este arquivo toda vez que rodam;
+-- "IF NOT EXISTS" evita erro quando a tabela ou a coluna já existe.
 
 CREATE TABLE IF NOT EXISTS vagas (
     id               SERIAL PRIMARY KEY,
@@ -25,5 +26,13 @@ CREATE TABLE IF NOT EXISTS vagas (
     CONSTRAINT vagas_fonte_id_unico UNIQUE (fonte, id_externo)
 );
 
+-- Etapa 2: triagem (nota de compatibilidade com o currículo).
+-- ADD COLUMN IF NOT EXISTS acrescenta as colunas sem apagar as vagas que já estão no banco.
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS nota           NUMERIC(3,1);  -- 0.0 a 10.0
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS area           TEXT;          -- suporte, cybersecurity ou misto
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS justificativa  TEXT;
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS triada_em      TIMESTAMPTZ;
+
 CREATE INDEX IF NOT EXISTS idx_vagas_aprovada    ON vagas (aprovada);
 CREATE INDEX IF NOT EXISTS idx_vagas_coletada_em ON vagas (coletada_em);
+CREATE INDEX IF NOT EXISTS idx_vagas_nota        ON vagas (nota);
