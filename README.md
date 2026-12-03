@@ -144,8 +144,14 @@ são gravadas como repetidas e não geram alerta de novo.
 ## Escritório 2D dos agentes
 
 Uma página onde cada parte do monitor é um bonequinho. Quem está trabalhando vai para a sua sala e
-senta no computador; quem está parado passeia na área de descanso; quem deu erro fica com um balão vermelho.
-Embaixo aparecem os números e as últimas vagas boas.
+senta no computador; quem está parado vai para a copa, o sofá ou o pingue-pongue; quem deu erro fica com um balão vermelho.
+
+- Cada sala tem uma plaquinha numerada com o que fez hoje (no Bot: vagas esperando resposta).
+- "O que está acontecendo" lista os últimos acontecimentos (tabela `eventos`, guarda 7 dias).
+- Se há vaga avisada sem resposta, o Mensageiro espera na mesa dele com um balão 👍/👎. Clicar ali grava a
+  decisão (igual ao botão do Telegram) e troca os botões da mensagem no Telegram também.
+  Esse clique só é aceito vindo da própria página aberta em 127.0.0.1/localhost.
+- Embaixo aparecem os números e as últimas vagas boas.
 
 - No PC: `python -m app.painel.servidor` e abra http://127.0.0.1:8080 (ou http://127.0.0.1:8080/?demo=1 para ver os bonecos trabalhando com dados de mentira).
 - No servidor: `sudo docker compose --profile painel up -d --build painel`. A porta fica presa em 127.0.0.1,

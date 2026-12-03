@@ -5,21 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Escritório dos agentes</title>
 <style>
-  :root { --fundo:#14161c; --painel:#1e222b; --borda:#2e3440; --texto:#e6e9ef; --fraco:#9aa3b2;
-          --verde:#5ec48a; --vermelho:#e06c75; --amarelo:#e5c07b; --azul:#61afef; }
+  :root { --fundo:#f3ebdd; --painel:#fffaf1; --borda:#e4d5bd; --texto:#3b2f25; --fraco:#8a7765;
+          --verde:#3f9a62; --vermelho:#c9544d; --amarelo:#c99a2e; --azul:#3f86c9; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--fundo); color:var(--texto);
          font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  header { display:flex; align-items:baseline; gap:12px; padding:14px 20px 6px; flex-wrap:wrap; }
-  h1 { font-size:18px; margin:0; }
+  header { display:flex; align-items:baseline; gap:12px; padding:14px 20px 8px; flex-wrap:wrap; max-width:1240px; margin:0 auto; }
+  h1 { font-size:19px; margin:0; }
   #situacao { color:var(--fraco); font-size:13px; }
-  #situacao.erro { color:var(--vermelho); }
-  main { padding: 0 20px 24px; max-width: 1240px; margin: 0 auto; }
-  .palco { background:#0d0f14; border:1px solid var(--borda); border-radius:10px; overflow:hidden; }
-  canvas { display:block; width:100%; height:auto; image-rendering: pixelated; cursor: pointer; }
-  .grade { display:grid; grid-template-columns: 1fr 1.6fr; gap:16px; margin-top:16px; }
+  #situacao.erro { color:var(--vermelho); font-weight:600; }
+  main { padding: 0 20px 28px; max-width: 1240px; margin: 0 auto; }
+  .palco { position:relative; background:#8b6b4e; border:3px solid #6e533c; border-radius:12px; overflow:hidden;
+           box-shadow: 0 6px 18px rgba(80,50,20,.18); }
+  canvas { display:block; width:100%; height:auto; cursor:pointer; }
+  .legenda { display:flex; gap:14px; flex-wrap:wrap; color:var(--fraco); font-size:12px; margin-top:8px; }
+  .legenda i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  #detalhe { margin-top:6px; color:var(--fraco); min-height:20px; }
+  #detalhe b { color:var(--texto); }
+  .grade { display:grid; grid-template-columns: 1.25fr 1fr; gap:16px; margin-top:10px; }
+  .coluna { display:flex; flex-direction:column; gap:16px; min-width:0; }
   @media (max-width: 860px) { .grade { grid-template-columns: 1fr; } }
-  .cartao { background:var(--painel); border:1px solid var(--borda); border-radius:10px; padding:14px 16px; }
+  .cartao { background:var(--painel); border:1px solid var(--borda); border-radius:12px; padding:14px 16px; min-width:0; }
   .cartao h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--fraco); margin:0 0 10px; }
   .numeros { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; }
   .numero b { display:block; font-size:22px; font-variant-numeric: tabular-nums; }
@@ -28,15 +34,38 @@
   li.vaga { display:flex; gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--borda); }
   li.vaga:first-child { border-top:0; }
   .nota { min-width:38px; text-align:center; font-weight:700; border-radius:6px; padding:2px 0;
-          background:#2b3a2f; color:var(--verde); font-variant-numeric: tabular-nums; }
+          background:#e1f1e4; color:var(--verde); font-variant-numeric: tabular-nums; }
   .vaga a { color:var(--texto); text-decoration:none; }
   .vaga a:hover { text-decoration:underline; }
   .vaga small { color:var(--fraco); display:block; }
   .selo { margin-left:auto; font-size:12px; white-space:nowrap; color:var(--fraco); }
-  #detalhe { margin-top:10px; color:var(--fraco); min-height:20px; }
-  #detalhe b { color:var(--texto); }
-  .legenda { display:flex; gap:14px; flex-wrap:wrap; color:var(--fraco); font-size:12px; margin-top:8px; }
-  .legenda i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+  #feed li { display:flex; gap:10px; align-items:baseline; padding:6px 4px; border-top:1px dashed var(--borda); border-radius:6px; }
+  #feed li:first-child { border-top:0; }
+  #feed .hora { color:var(--fraco); font-size:12px; min-width:40px; font-variant-numeric: tabular-nums; }
+  #feed .quem { font-weight:700; white-space:nowrap; }
+  #feed .texto { overflow-wrap:anywhere; }
+  #feed li.novo { animation: chegou 2s ease-out; }
+  @keyframes chegou { from { background:#ffe9a8; } to { background:transparent; } }
+
+  /* Balão de aprovação em cima do Mensageiro */
+  #aprovar { position:absolute; left:0; top:0; width:280px; background:#fff; color:var(--texto);
+             border:2px solid var(--azul); border-radius:12px; padding:9px 12px 10px;
+             box-shadow:0 8px 18px rgba(40,30,20,.25); transform:translate(-50%, -100%); font-size:13px; z-index:2; }
+  #aprovar[hidden] { display:none; }
+  #aprovar::after { content:""; position:absolute; left:var(--seta, 50%); bottom:-10px; margin-left:-9px;
+                    border:9px solid transparent; border-bottom:0; border-top-color:var(--azul); }
+  #aprovar .topo { font-size:12px; color:var(--fraco); padding-right:16px; }
+  #aprovar .titulo { font-weight:700; margin:3px 0 1px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #aprovar .empresa { color:var(--fraco); font-size:12px; margin-bottom:8px; }
+  #aprovar .botoes { display:flex; gap:6px; align-items:center; }
+  #aprovar button.d { flex:1; border:1px solid var(--borda); background:#f7f1e6; color:var(--texto); border-radius:8px;
+                      padding:6px 4px; font:inherit; font-weight:600; cursor:pointer; white-space:nowrap; }
+  #aprovar button.d:hover:not(:disabled) { background:#efe3cf; }
+  #aprovar button.d:disabled { opacity:.55; cursor:default; }
+  #aprovar a.ver { font-size:12px; color:var(--azul); white-space:nowrap; }
+  #aprovar .fechar { position:absolute; top:3px; right:6px; border:0; background:none; cursor:pointer; color:var(--fraco); font-size:17px; line-height:1; }
+  #aprovar .feito { font-weight:700; color:var(--verde); text-align:center; padding:4px 0 0; }
+  #aprovar .aviso { color:var(--vermelho); font-size:12px; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -45,69 +74,97 @@
   <span id="situacao">carregando…</span>
 </header>
 <main>
-  <div class="palco"><canvas id="tela" width="1000" height="620" aria-label="Escritório 2D com os agentes do monitor de vagas"></canvas></div>
+  <div class="palco" id="palco">
+    <canvas id="tela" width="1000" height="660" aria-label="Escritório 2D com os agentes do monitor de vagas"></canvas>
+    <div id="aprovar" hidden role="dialog" aria-label="Vaga esperando sua resposta">
+      <button class="fechar" type="button" title="Esconder (a vaga continua no /pendentes)">×</button>
+      <div class="topo">📱 Mensageiro: vaga nova, nota <b class="nota-txt"></b></div>
+      <div class="titulo"></div>
+      <div class="empresa"></div>
+      <div class="corpo">
+        <div class="botoes">
+          <button class="d" type="button" data-decisao="candidatei">👍 Me candidatei</button>
+          <button class="d" type="button" data-decisao="sem_interesse">👎 Sem interesse</button>
+        </div>
+        <div style="margin-top:6px"><a class="ver" target="_blank" rel="noopener noreferrer">Ver vaga ↗</a></div>
+      </div>
+      <div class="feito" hidden></div>
+      <div class="aviso" hidden></div>
+    </div>
+  </div>
   <div class="legenda">
-    <span><i style="background:var(--verde)"></i>trabalhando na sua sala</span>
-    <span><i style="background:var(--azul)"></i>de plantão (bot)</span>
-    <span><i style="background:var(--fraco)"></i>parado, passeando no descanso</span>
-    <span><i style="background:var(--vermelho)"></i>deu erro</span>
-    <span>Clique num boneco para ver o que ele fez por último.</span>
+    <span><i style="background:var(--verde)"></i>plaquinha verde: sala trabalhando agora</span>
+    <span>o número na plaquinha é o que a sala fez hoje (no Bot: vagas esperando resposta)</span>
+    <span>quem está parado vai para a copa, o sofá ou o pingue-pongue</span>
+    <span>clique num boneco para ver o que ele fez por último</span>
   </div>
   <div id="detalhe"></div>
   <div class="grade">
     <section class="cartao">
-      <h2>Números</h2>
-      <div class="numeros" id="numeros"></div>
+      <h2>O que está acontecendo</h2>
+      <ul id="feed"><li>carregando…</li></ul>
     </section>
-    <section class="cartao">
-      <h2>Últimas vagas boas</h2>
-      <ul id="ultimas"><li class="vaga">carregando…</li></ul>
-    </section>
+    <div class="coluna">
+      <section class="cartao">
+        <h2>Números</h2>
+        <div class="numeros" id="numeros"></div>
+      </section>
+      <section class="cartao">
+        <h2>Últimas vagas boas</h2>
+        <ul id="ultimas"><li class="vaga">carregando…</li></ul>
+      </section>
+    </div>
   </div>
 </main>
 
 <script>
 "use strict";
+// Arte toda desenhada aqui no código (blocos e formas simples), sem imagens de fora.
+
 // ---------------------------------------------------------------------------
-// Planta do escritório (coordenadas em pixels do canvas 1000 x 620)
+// Planta do escritório (coordenadas em pixels do canvas 1000 x 660)
 // ---------------------------------------------------------------------------
-const W = 1000, H = 620;
-const CORREDOR_Y = 240;               // linha do corredor entre as duas fileiras de salas
-const COPA = { x: 760, y: 262, w: 236, h: 354 };   // copa (café), liga o corredor ao descanso
-const DESCANSO = { x: 4, y: 486, w: 992, h: 130 };   // faixa de descanso embaixo
+const W = 1000, H = 660;
+const CORREDOR_Y = 240;                                // linha do corredor entre as duas fileiras de salas
+const COPA = { x: 760, y: 262, w: 236, h: 354 };       // copa (café, água, pingue-pongue)
+const DESCANSO = { x: 4, y: 486, w: 992, h: 130 };     // faixa de descanso embaixo
+const JARDIM_Y = 620;                                  // jardim do lado de fora
 
 // Uma sala por agente. "porta" fica virada para o corredor.
 const SALAS = {
-  gupy:      { titulo: "Coleta Gupy",       x:   4, y:   4, w: 244, h: 214, cor: "#2a3346" },
-  email:     { titulo: "Correio (e-mails)", x: 252, y:   4, w: 244, h: 214, cor: "#2f2a46" },
-  jooble:    { titulo: "Coleta Jooble",     x: 500, y:   4, w: 244, h: 214, cor: "#2a4640" },
-  triagem:   { titulo: "Triagem",           x: 748, y:   4, w: 248, h: 214, cor: "#46402a" },
-  telegram:  { titulo: "Telegram",          x:   4, y: 262, w: 244, h: 220, cor: "#2a3d46" },
-  curriculo: { titulo: "Currículos",        x: 252, y: 262, w: 244, h: 220, cor: "#462a3a" },
-  bot:       { titulo: "Central do Bot",    x: 500, y: 262, w: 256, h: 220, cor: "#2b2f36" },
+  gupy:      { num: "01", titulo: "Coleta Gupy",  x:   4, y:   4, w: 244, h: 214, piso: ["#dcbc8e", "#d3b182"], tapete: "#9fb8d9" },
+  email:     { num: "02", titulo: "Correio",      x: 252, y:   4, w: 244, h: 214, piso: ["#e0c39a", "#d6b78c"], tapete: "#c7b3dd" },
+  jooble:    { num: "03", titulo: "Coleta Jooble",x: 500, y:   4, w: 244, h: 214, piso: ["#d8b688", "#cdaa7a"], tapete: "#a9d4c3" },
+  triagem:   { num: "04", titulo: "Triagem",      x: 748, y:   4, w: 248, h: 214, piso: ["#e2c59c", "#d8b98e"], tapete: "#ecd395" },
+  telegram:  { num: "05", titulo: "Telegram",     x:   4, y: 262, w: 244, h: 220, piso: ["#dcbc8e", "#d3b182"], tapete: "#a8d2ea" },
+  curriculo: { num: "06", titulo: "Currículos",   x: 252, y: 262, w: 244, h: 220, piso: ["#e0c39a", "#d6b78c"], tapete: "#ecb6c9" },
+  bot:       { num: "07", titulo: "Central do Bot", x: 500, y: 262, w: 256, h: 220, piso: ["#d8b688", "#cdaa7a"], tapete: "#c3c8d2" },
 };
 for (const s of Object.values(SALAS)) {
   const emCima = s.y < CORREDOR_Y;
+  s.emCima = emCima;
   s.porta = { x: s.x + s.w / 2, y: emCima ? s.y + s.h : s.y };
-  s.mesa  = { x: s.x + s.w / 2, y: emCima ? s.y + 112 : s.y + 120 };  // onde o boneco senta
+  s.mesa  = { x: s.x + s.w / 2, y: emCima ? s.y + 118 : s.y + 124 };  // onde o boneco senta
 }
 
-// Cada boneco tem roupa e cabelo próprios (arte simples, feita aqui).
+// Cada boneco tem roupa, cabelo e cor de crachá próprios.
 const VISUAL = {
-  gupy:      { camisa: "#5b8def", cabelo: "#3b2a1e" },
-  email:     { camisa: "#c678dd", cabelo: "#111111" },
-  jooble:    { camisa: "#3fbf9f", cabelo: "#8a5a2b" },
-  triagem:   { camisa: "#e5c07b", cabelo: "#5a3d2b" },
-  telegram:  { camisa: "#4fb3e8", cabelo: "#2b2b2b" },
-  curriculo: { camisa: "#e57ba6", cabelo: "#c08a4a" },
-  bot:       { camisa: "#8a93a6", cabelo: null },   // o bot é um robozinho
+  gupy:      { camisa: "#5b8def", calca: "#3d4a66", cabelo: "#3b2a1e", pele: "#f1c9a5", tag: "#3a6fd8" },
+  email:     { camisa: "#b77ad0", calca: "#4a3d5c", cabelo: "#1d1a1a", pele: "#e0ac7e", tag: "#8e4fb3" },
+  jooble:    { camisa: "#3fbf9f", calca: "#35514a", cabelo: "#8a5a2b", pele: "#f3d2b3", tag: "#1f8f74" },
+  triagem:   { camisa: "#f0b84a", calca: "#5c4a2e", cabelo: "#5a3d2b", pele: "#c68a5c", tag: "#b07d12" },
+  telegram:  { camisa: "#4fb3e8", calca: "#2f4a5c", cabelo: "#2b2b2b", pele: "#f1c9a5", tag: "#2385bd" },
+  curriculo: { camisa: "#e57ba6", calca: "#5c3448", cabelo: "#c08a4a", pele: "#f3d2b3", tag: "#c24a7c" },
+  bot:       { camisa: "#9aa3b6", calca: "#5d6678", cabelo: null,      pele: "#c9ced8", tag: "#5d6678" },
 };
+const ROTULOS = { gupy: "Gupy", email: "Carteiro", jooble: "Jooble", triagem: "Triagem", telegram: "Mensageiro", curriculo: "Redator", bot: "Bot" };
+const ICONES = { gupy: "🔎", email: "✉️", jooble: "🌍", triagem: "⭐", telegram: "📱", curriculo: "📄", bot: "🤖" };
+const EMOJI_DA_ACAO = { cafe: "☕", agua: "💧", planta: "🌱", sofa: "📱", pingpong: "🏓" };
 
 // ---------------------------------------------------------------------------
 // Bonecos e caminhos
 // ---------------------------------------------------------------------------
 const bonecos = {};
-let dadosAtuais = null;
 let selecionado = null;
 const DEMO = new URLSearchParams(location.search).has("demo");
 
@@ -118,9 +175,24 @@ const ESPACOS = [
   { x: 150, y: 584, zona: "faixa", acao: "sofa" },   { x: 200, y: 584, zona: "faixa", acao: "sofa" },
   { x: 450, y: 584, zona: "faixa", acao: "sofa" },   { x: 500, y: 584, zona: "faixa", acao: "sofa" },
   { x: 646, y: 540, zona: "faixa", acao: "planta" }, { x: 300, y: 604, zona: "faixa", acao: "cafe" },
-  { x: 940, y: 372, zona: "copa",  acao: "cafe" },   { x: 813, y: 380, zona: "copa",  acao: "agua" },
-  { x: 846, y: 470, zona: "copa",  acao: "cafe" },   { x: 904, y: 470, zona: "copa",  acao: "cafe" },
+  { x: 792, y: 332, zona: "copa",  acao: "cafe" },   { x: 836, y: 332, zona: "copa",  acao: "cafe" },
+  { x: 902, y: 360, zona: "copa",  acao: "agua" },
+  // pingue-pongue: o jogador da esquerda dá a volta por cima da mesa ("via")
+  { x: 786, y: 444, zona: "copa",  acao: "pingpong", via: { x: 786, y: 398 } },
+  { x: 944, y: 444, zona: "copa",  acao: "pingpong" },
 ];
+const PINGPONG = ESPACOS.map((e, i) => i).filter(i => ESPACOS[i].acao === "pingpong");
+
+// Pontos de passagem: entrada da copa (lado direito), meio da copa e a ligação com a faixa de baixo.
+const HUB_COPA = { x: 975, y: CORREDOR_Y };
+const CENTRO   = { x: 975, y: 392 };
+const HUB_BAIXO = { x: 975, y: 546 };
+
+// Para sair de um canto que tem "via", passa por ela antes (não atravessa a mesa).
+function saida(b) {
+  return b.lugar === "descanso" && b.alvoFinal && b.alvoFinal.via ? [b.alvoFinal.via] : [];
+}
+function chegada(alvo) { return alvo.via ? [alvo.via, alvo] : [alvo]; }
 
 function espacoOcupado(i, eu) {
   return Object.values(bonecos).some(o => o !== eu && o.alvoFinal && o.alvoFinal.espaco === i);
@@ -129,39 +201,42 @@ function espacoOcupado(i, eu) {
 // Escolhe para onde ir no descanso: quase sempre um canto livre com atividade, às vezes um passeio.
 function pontoNoDescanso(eu, soAcao) {
   const livres = ESPACOS.map((e, i) => i).filter(i => !espacoOcupado(i, eu) && (!soAcao || ESPACOS[i].acao === soAcao));
+  if (!soAcao) {
+    // Alguém esperando no pingue-pongue? Boa chance de ir jogar com ele.
+    const esperando = PINGPONG.filter(i => espacoOcupado(i, eu)).length === 1;
+    const vaga = PINGPONG.find(i => livres.includes(i));
+    if (esperando && vaga !== undefined && Math.random() < 0.6 && eu.nome !== "bot") return { ...ESPACOS[vaga], espaco: vaga };
+  }
   if (livres.length && (soAcao || Math.random() < 0.7)) {
     const i = livres[(Math.random() * livres.length) | 0];
     return { ...ESPACOS[i], espaco: i };
   }
   for (let tentativa = 0; tentativa < 10; tentativa++) {   // passeio, longe dos outros
     const p = Math.random() < 0.25
-      ? { x: sorteio(COPA.x + 30, COPA.x + COPA.w - 30), y: sorteio(COPA.y + 140, 400), zona: "copa" }
-      : { x: sorteio(DESCANSO.x + 30, DESCANSO.x + DESCANSO.w - 30), y: sorteio(DESCANSO.y + 40, DESCANSO.y + DESCANSO.h - 16), zona: "faixa" };
+      ? { x: sorteio(800, 950), y: sorteio(376, 404), zona: "copa" }
+      : { x: sorteio(DESCANSO.x + 30, 960), y: sorteio(DESCANSO.y + 40, DESCANSO.y + DESCANSO.h - 16), zona: "faixa" };
     const perto = Object.values(bonecos).some(o => o !== eu && o.alvoFinal && Math.hypot(o.alvoFinal.x - p.x, o.alvoFinal.y - p.y) < 45);
     if (!perto || tentativa === 9) return { ...p, espaco: null, acao: null };
   }
 }
 
-const HUB_COPA = { x: COPA.x + COPA.w / 2, y: CORREDOR_Y };
-const HUB_BAIXO = { x: COPA.x + COPA.w / 2, y: DESCANSO.y + 60 };
-
-// Monta a lista de pontos para ir de onde o boneco está até o destino, sem atravessar paredes.
+// Monta a lista de pontos para ir de onde o boneco está até o destino, sem atravessar paredes nem móveis.
 function rota(b, destino) {
   const pts = [];
   if (b.lugar !== "descanso") {                       // saindo de uma sala
     const s = SALAS[b.lugar];
     pts.push({ x: s.porta.x, y: s.porta.y }, { x: s.porta.x, y: CORREDOR_Y });
-  } else if (b.zona === "faixa") {                    // saindo da faixa de descanso
-    pts.push({ x: HUB_BAIXO.x, y: HUB_BAIXO.y }, HUB_COPA);
+  } else if (b.zona === "faixa") {
+    pts.push(HUB_BAIXO, CENTRO, HUB_COPA);
   } else {
-    pts.push(HUB_COPA);
+    pts.push(...saida(b), CENTRO, HUB_COPA);
   }
   if (destino === "descanso") {
-    // O bot desligado vai direto dormir no sofá.
-    const alvo = pontoNoDescanso(b, b.info && b.info.situacao === "desligado" && b.nome === "bot" ? "sofa" : null);
-    pts.push(HUB_COPA);
+    const dormir = b.nome === "bot" && b.info && b.info.situacao === "desligado";
+    const alvo = pontoNoDescanso(b, dormir ? "sofa" : null);
+    pts.push(HUB_COPA, CENTRO);
     if (alvo.zona === "faixa") pts.push(HUB_BAIXO);
-    pts.push(alvo);
+    pts.push(...chegada(alvo));
     return { pts, alvo };
   }
   const s = SALAS[destino];
@@ -170,9 +245,17 @@ function rota(b, destino) {
   return { pts, alvo };
 }
 
+// Caminho de um canto do descanso para outro.
+function rotaNoDescanso(b, alvo) {
+  if (b.zona === "faixa" && alvo.zona === "faixa") return [alvo];
+  if (b.zona === "copa" && alvo.zona === "copa") return [...saida(b), CENTRO, ...chegada(alvo)];
+  if (b.zona === "copa") return [...saida(b), CENTRO, HUB_BAIXO, alvo];
+  return [HUB_BAIXO, CENTRO, ...chegada(alvo)];
+}
+
 function criarBoneco(nome) {
-  const b = { nome, lugar: "descanso", caminho: [], destino: "descanso", acao: null,
-              espera: sorteio(0, 3), passo: 0, info: null, rotulo: nome };
+  const b = { nome, lugar: "descanso", caminho: [], destino: "descanso", acao: null, semente: Math.random(),
+              espera: sorteio(0, 3), passo: 0, info: null, rotulo: ROTULOS[nome] || nome, emojiTemp: null };
   const p = pontoNoDescanso(b);
   Object.assign(b, { x: p.x, y: p.y, zona: p.zona, alvoFinal: p, acao: p.acao });
   return b;
@@ -180,14 +263,13 @@ function criarBoneco(nome) {
 
 // Para onde o boneco deve ir, de acordo com o estado que veio do banco.
 function destinoDe(info) {
-  if (info.situacao === "trabalhando" || info.situacao === "plantao" || info.situacao === "erro") return info.nome;
-  return "descanso";
+  return ["trabalhando", "plantao", "erro", "aguardando"].includes(info.situacao) ? info.nome : "descanso";
 }
 
 function aplicarEstado(agentes) {
   for (const a of agentes) {
     const b = bonecos[a.nome] || (bonecos[a.nome] = criarBoneco(a.nome));
-    b.rotulo = a.rotulo;
+    b.rotulo = a.rotulo || ROTULOS[a.nome] || a.nome;
     b.info = a;
     const destino = destinoDe(a);
     const botFoiDormir = a.nome === "bot" && a.situacao === "desligado" && b.acao !== "sofa" && !b.caminho.length;
@@ -224,22 +306,21 @@ function atualizarBoneco(b, dt) {
         b.lugar = b.destino === "descanso" ? "descanso" : b.destino;
         b.zona = b.alvoFinal.zona;
         b.acao = b.alvoFinal.acao;
-        b.espera = b.acao ? sorteio(8, 16) : sorteio(2, 5);   // num canto com atividade fica mais tempo
+        b.espera = b.acao === "pingpong" ? sorteio(14, 24) : b.acao ? sorteio(8, 16) : sorteio(2, 5);
       }
     } else {
       b.x += dx / dist * vel; b.y += dy / dist * vel;
-      b.passo += dt * 10;
+      b.passo += dt * 11;
     }
     return;
   }
-  // Parado no descanso: de vez em quando escolhe outro canto para passear.
+  // Parado no descanso: de vez em quando escolhe outro canto.
   const dormindo = b.nome === "bot" && b.info && b.info.situacao === "desligado";
   if (b.destino === "descanso" && !dormindo) {
     b.espera -= dt;
     if (b.espera <= 0) {
       const alvo = pontoNoDescanso(b);
-      // Entre a copa e a faixa de baixo passa sempre pelo canto onde elas se encontram.
-      b.caminho = alvo.zona === b.zona ? [alvo] : [HUB_BAIXO, alvo];
+      b.caminho = rotaNoDescanso(b, alvo);
       b.alvoFinal = alvo;
       b.acao = null;
     }
@@ -247,237 +328,429 @@ function atualizarBoneco(b, dt) {
 }
 
 // ---------------------------------------------------------------------------
-// Desenho
+// Desenho: ajudantes
 // ---------------------------------------------------------------------------
 const tela = document.getElementById("tela");
 const ctx = tela.getContext("2d");
+const FONTE_EMOJI = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
 
 function ret(x, y, w, h, cor) { ctx.fillStyle = cor; ctx.fillRect(Math.round(x), Math.round(y), w, h); }
-
-function desenharPiso() {
-  ret(0, 0, W, H, "#0d0f14");
-  // corredor com faixas
-  ret(0, 218, W, 44, "#20242d");
-  for (let x = 0; x < W; x += 40) ret(x + 10, CORREDOR_Y - 1, 20, 2, "#2c313c");
-  // copa e descanso
-  ret(COPA.x, COPA.y, COPA.w, COPA.h, "#232019");
-  ret(DESCANSO.x, DESCANSO.y, DESCANSO.w, DESCANSO.h, "#1d2420");
-  for (let x = DESCANSO.x; x < DESCANSO.x + DESCANSO.w; x += 24)
-    for (let y = DESCANSO.y; y < DESCANSO.y + DESCANSO.h; y += 24)
-      if (((x + y) / 24) % 2 === 0) ret(x, y, 24, 24, "#1f2722");
-  ctx.fillStyle = "#6f7a70"; ctx.font = "bold 12px system-ui"; ctx.fillText("ÁREA DE DESCANSO", 16, DESCANSO.y + 18);
-  ctx.fillStyle = "#7a705f"; ctx.fillText("COPA", COPA.x + 12, COPA.y + 18);
-  // sofá, plantas, mesa de café, máquina de café, bebedouro (arte simples de blocos)
-  sofa(120, DESCANSO.y + 70); sofa(420, DESCANSO.y + 70);
-  planta(40, DESCANSO.y + 40); planta(330, DESCANSO.y + 96); planta(620, DESCANSO.y + 40); planta(720, DESCANSO.y + 100);
-  ret(250, DESCANSO.y + 78, 46, 26, "#5a4632"); ret(254, DESCANSO.y + 82, 38, 4, "#6e573e");
-  ret(COPA.x + 160, COPA.y + 40, 40, 54, "#3a3f47"); ret(COPA.x + 166, COPA.y + 48, 28, 14, "#141820");
-  ret(COPA.x + 174, COPA.y + 70, 12, 10, "#c8b08a");
-  ret(COPA.x + 40, COPA.y + 46, 26, 46, "#8fb7d6"); ret(COPA.x + 40, COPA.y + 92, 26, 10, "#4a5866");
-  ret(COPA.x + 60, COPA.y + 150, 120, 40, "#4d3c2c"); ret(COPA.x + 64, COPA.y + 154, 112, 6, "#614c38");
-  planta(COPA.x + 200, COPA.y + 300);
+function rr(x, y, w, h, r, cor) {
+  ctx.fillStyle = cor; ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
 }
-function sofa(x, y) { ret(x, y, 110, 30, "#3d5a80"); ret(x, y - 14, 110, 16, "#33507a"); ret(x - 8, y - 10, 10, 40, "#2c4466"); ret(x + 108, y - 10, 10, 40, "#2c4466"); }
-function planta(x, y) { ret(x - 8, y, 16, 14, "#7a4b2a"); ret(x - 12, y - 14, 10, 14, "#3f8f4f"); ret(x - 2, y - 20, 10, 20, "#4ea860"); ret(x + 4, y - 10, 10, 10, "#3f8f4f"); }
+function bola(x, y, r, cor) { ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+function sombra(x, y, rx, ry) { ctx.fillStyle = "rgba(70,45,20,.22)"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); }
 
-function desenharSala(nome, s) {
-  const ativo = bonecos[nome] && bonecos[nome].info && ["trabalhando", "plantao"].includes(bonecos[nome].info.situacao);
-  ret(s.x, s.y, s.w, s.h, s.cor);
+function planta(x, y, grande) {
+  const k = grande ? 1.3 : 1;
+  sombra(x, y + 13, 11 * k, 3);
+  rr(x - 8 * k, y, 16 * k, 14, 3, "#b8693f"); ret(x - 9 * k, y, 18 * k, 3, "#cf7c4f");
+  bola(x - 6 * k, y - 5, 7 * k, "#4f9a55"); bola(x + 6 * k, y - 6, 7 * k, "#4f9a55");
+  bola(x, y - 13 * k, 8 * k, "#62b268"); bola(x - 2, y - 7, 5 * k, "#73c278");
+}
+function abajur(x, y, aceso) {                       // luminária de chão
+  sombra(x, y + 2, 8, 3);
+  ret(x - 6, y - 2, 12, 3, "#5a4636"); ret(x - 1, y - 36, 2, 34, "#5a4636");
+  if (aceso) { ctx.fillStyle = "rgba(255,226,150,.35)"; ctx.beginPath(); ctx.arc(x, y - 36, 20, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = aceso ? "#ffe39a" : "#f1d9a8"; ctx.beginPath();
+  ctx.moveTo(x - 9, y - 34); ctx.lineTo(x + 9, y - 34); ctx.lineTo(x + 5, y - 46); ctx.lineTo(x - 5, y - 46); ctx.closePath(); ctx.fill();
+}
+function cadeira(x, y, cor) {                        // cadeira vista de frente (o boneco senta na frente do encosto)
+  rr(x - 11, y - 32, 22, 20, 5, cor); ret(x - 12, y - 12, 24, 6, cor);
+  ret(x - 1, y - 6, 2, 6, "#555"); ret(x - 7, y, 14, 2, "#555");
+}
+function sofa(x, y) {
+  sombra(x + 55, y + 32, 64, 5);
+  rr(x - 8, y - 16, 126, 22, 6, "#b8573f");         // encosto
+  rr(x, y, 110, 30, 5, "#d06b4f");                   // assento
+  ret(x + 54, y + 2, 2, 24, "#b8573f");              // divisão das almofadas
+  rr(x - 12, y - 8, 14, 40, 5, "#a94c37"); rr(x + 108, y - 8, 14, 40, 5, "#a94c37");  // braços
+}
+
+// ---------------------------------------------------------------------------
+// Desenho: piso, copa, descanso e jardim
+// ---------------------------------------------------------------------------
+function desenharPiso(t) {
+  ret(0, 0, W, H, "#8b6b4e");                        // paredes (o que sobra entre as salas)
+  // corredor
+  ret(0, 218, W, 44, "#ece2d1");
+  for (let x = 0; x < W; x += 22) ret(x, 218, 1, 44, "#dfd2bc");
+  ret(0, 218, W, 2, "#d9c9ae");
+
+  // copa: piso xadrez
+  for (let x = COPA.x; x < COPA.x + COPA.w; x += 20)
+    for (let y = COPA.y; y < COPA.y + COPA.h; y += 20)
+      ret(x, y, 20, 20, ((x - COPA.x + y - COPA.y) / 20) % 2 === 0 ? "#f3ebdd" : "#e5d8c3");
+
+  // descanso: carpete verde clarinho
+  ret(DESCANSO.x, DESCANSO.y, DESCANSO.w, DESCANSO.h, "#d3dfbd");
+  for (let x = DESCANSO.x + 6; x < DESCANSO.x + DESCANSO.w; x += 16)
+    for (let y = DESCANSO.y + 6; y < DESCANSO.y + DESCANSO.h; y += 16) ret(x + ((y / 16) % 2) * 8, y, 2, 2, "#c4d3ab");
+  rr(100, 536, 160, 70, 10, "#e9c98f"); rr(106, 542, 148, 58, 8, "#f1d7a6");     // tapetes embaixo dos sofás
+  rr(400, 536, 160, 70, 10, "#b9cfe0"); rr(406, 542, 148, 58, 8, "#cfe0ec");
+
+  ctx.font = "bold 12px system-ui"; ctx.fillStyle = "#6f7f5a"; ctx.fillText("ÁREA DE DESCANSO", 66, DESCANSO.y + 18);
+
+  // móveis do descanso
+  sofa(120, 556); sofa(420, 556);
+  abajur(92, 556, true); abajur(590, 556, true);
+  rr(250, 566, 46, 24, 4, "#9b7350"); ret(254, 569, 38, 4, "#b48a64");             // mesinha de centro
+  ret(262, 562, 8, 6, "#fff"); ret(276, 563, 10, 5, "#4fb3e8");                     // caneca e livro
+  planta(40, 522, true); planta(330, 590); planta(620, 522, true); planta(720, 592);
+  // estante com livros no descanso
+  ret(660, 498, 60, 22, "#8a6446"); for (let i = 0; i < 8; i++) ret(664 + i * 7, 501, 5, 15, ["#c9544d", "#3f86c9", "#e0b54a", "#3f9a62"][i % 4]);
+
+  // copa: bancada com cafeteira, bebedouro, pingue-pongue e planta
+  ctx.font = "bold 12px system-ui"; ctx.fillStyle = "#8a7356"; ctx.fillText("COPA", 926, COPA.y + 20);
+  ret(768, 266, 92, 30, "#a7815a"); ret(768, 266, 92, 5, "#c49a6c");                // bancada
+  rr(800, 246, 30, 34, 4, "#4a4f5a"); ret(805, 252, 20, 8, "#2a2e36");             // cafeteira
+  ret(810, 266, 10, 8, "#fff"); ret(812, 268, 6, 3, "#6b4a2e");
+  ret(774, 258, 16, 10, "#d8e6f0"); ret(840, 254, 10, 14, "#d06b4f");              // potes
+  rr(890, 270, 24, 26, 6, "#9ccbea"); rr(888, 294, 28, 44, 4, "#f4f4f4");          // bebedouro
+  ret(894, 304, 6, 4, "#3f86c9"); ret(904, 304, 6, 4, "#c9544d");
+  // mesa de pingue-pongue (deitada, um jogador de cada lado)
+  sombra(865, 466, 70, 6);
+  ret(806, 458, 4, 10, "#4a3b2c"); ret(920, 458, 4, 10, "#4a3b2c");
+  rr(800, 420, 130, 42, 3, "#2f7d52"); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5; ctx.strokeRect(802.5, 422.5, 125, 37);
+  ret(803, 440, 124, 1, "rgba(255,255,255,.7)");
+  ret(864, 414, 3, 50, "#e8e8e8"); ret(867, 414, 1, 50, "#999");                   // rede
+  planta(948, 345); planta(776, 586);
+
+  desenharJardim(t);
+}
+
+function desenharJardim(t) {
+  ret(0, 616, W, 4, "#6e533c");
+  ret(0, JARDIM_Y, W, H - JARDIM_Y, "#a2d07f");
+  for (let x = 4; x < W; x += 11) ret(x, 624 + ((x * 13) % 30), 2, 4, "#8bbd69");      // tufos de grama
+  for (let x = 60; x < W; x += 130) rr(x, 640, 24, 9, 4, "#dcd3c2");                  // pedrinhas do caminho
+  for (let i = 0; i < 13; i++) {
+    const x = 20 + i * 78 + ((i * 37) % 20);
+    bola(x, 640, 10, "#6fae5c"); bola(x + 10, 636, 9, "#7dbd68"); bola(x - 8, 638, 7, "#5f9e4f");   // arbusto
+    const balanco = Math.sin(t / 900 + i) * 1.5;
+    const cores = ["#f28aa0", "#ffd166", "#ffffff", "#c49bf0"];
+    for (let f = 0; f < 3; f++) {
+      const fx = x + 30 + f * 9 + balanco, fy = 646 - (f % 2) * 6;
+      ret(fx, fy, 1, 6, "#4f8f45"); bola(fx, fy, 2.5, cores[(i + f) % cores.length]);
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Desenho: salas
+// ---------------------------------------------------------------------------
+let contagensSalas = {};
+
+function plaquinha(nome, s, ativo) {
+  const texto = `${s.num}  ${s.titulo.toUpperCase()}`;
+  ctx.font = "bold 11px system-ui";
+  const w = ctx.measureText(texto).width + 16;
+  rr(s.x + 8, s.y + 7, w, 18, 9, ativo ? "#3f9a62" : "#8b6b4e");
+  ctx.fillStyle = "#fff"; ctx.fillText(texto, s.x + 16, s.y + 20);
+  const n = contagensSalas[nome];
+  if (n !== undefined && n !== null) {
+    const txt = String(n), bw = Math.max(18, ctx.measureText(txt).width + 10);
+    rr(s.x + 12 + w, s.y + 7, bw, 18, 9, n > 0 ? "#ffffff" : "#eadcc6");
+    ctx.fillStyle = n > 0 ? "#3b2f25" : "#9a8a76"; ctx.textAlign = "center";
+    ctx.fillText(txt, s.x + 12 + w + bw / 2, s.y + 20); ctx.textAlign = "left";
+  }
+  return w;
+}
+
+function desenharSala(nome, s, t) {
+  const b = bonecos[nome];
+  const sit = b && b.info ? b.info.situacao : null;
+  const ativo = sit === "trabalhando" || sit === "plantao" || sit === "aguardando";
+
   // piso de tábuas
-  for (let y = s.y + 30; y < s.y + s.h; y += 18) ret(s.x, y, s.w, 1, "rgba(0,0,0,.18)");
-  // parede de cima da sala e placa
-  ret(s.x, s.y, s.w, 26, "rgba(0,0,0,.28)");
-  ctx.fillStyle = ativo ? "#e6e9ef" : "#9aa3b2"; ctx.font = "bold 13px system-ui";
-  ctx.fillText(s.titulo, s.x + 10, s.y + 18);
-  if (ativo) { ctx.fillStyle = "#5ec48a"; ctx.beginPath(); ctx.arc(s.x + s.w - 14, s.y + 13, 5, 0, 7); ctx.fill(); }
+  for (let y = s.y, linha = 0; y < s.y + s.h; y += 12, linha++) {
+    ret(s.x, y, s.w, 12, s.piso[linha % 2]);
+    ret(s.x + ((linha * 67) % (s.w - 20)) + 10, y, 1, 12, "rgba(110,70,35,.25)");
+  }
+  // parede do fundo com rodapé
+  ret(s.x, s.y, s.w, 32, "#f6ead5"); ret(s.x, s.y + 32, s.w, 3, "#c9a77f");
+  const wPlaca = plaquinha(nome, s, ativo);
+  if (s.emCima) {                                     // janela para fora
+    const jx = s.x + s.w - 60, jy = s.y + 4;
+    rr(jx, jy, 46, 24, 3, "#fff"); ret(jx + 3, jy + 3, 40, 18, "#bfe0f5"); ret(jx + 22, jy + 3, 2, 18, "#fff");
+    ret(jx + 6, jy + 7, 10, 3, "#ffffff");            // nuvenzinha
+  } else {                                            // relógio de parede (hora de verdade)
+    const cx = s.x + s.w - 28, cy = s.y + 17, agora = new Date();
+    bola(cx, cy, 11, "#ffffff"); ctx.strokeStyle = "#8b6b4e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, 7); ctx.stroke();
+    const ang = (v, max) => v / max * Math.PI * 2 - Math.PI / 2;
+    const ponteiro = (a, r) => { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke(); };
+    ctx.strokeStyle = "#3b2f25"; ctx.lineWidth = 2; ponteiro(ang(agora.getHours() % 12 + agora.getMinutes() / 60, 12), 5);
+    ctx.lineWidth = 1; ponteiro(ang(agora.getMinutes(), 60), 8);
+  }
+  void wPlaca;
+
+  // tapete embaixo da mesa principal
+  rr(s.mesa.x - 70, s.mesa.y - 46, 140, 62, 8, s.tapete);
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2; ctx.strokeRect(s.mesa.x - 64, s.mesa.y - 40, 128, 50);
+
   // paredes com vão da porta
-  ctx.strokeStyle = "#3b4252"; ctx.lineWidth = 4;
+  ctx.strokeStyle = "#8b6b4e"; ctx.lineWidth = 4;
   ctx.strokeRect(s.x + 2, s.y + 2, s.w - 4, s.h - 4);
-  const emCima = s.y < CORREDOR_Y;
-  ret(s.porta.x - 22, emCima ? s.y + s.h - 5 : s.y, 44, 6, emCima ? "#20242d" : "#20242d");
-  // duas mesas com computador; a do meio é a do agente
-  mesa(s.mesa.x, s.mesa.y - 30, ativo, true);
-  mesa(s.x + 40, s.mesa.y - 30, false, false);
-  mesa(s.x + s.w - 40, s.mesa.y - 30, false, false);
-  // estante (enfeite comum) e o quadro + objeto que identificam a sala
-  ret(s.x + 12, s.y + 34, 30, 40, "#4a3b2c"); ret(s.x + 15, s.y + 40, 8, 10, "#c0504d"); ret(s.x + 25, s.y + 40, 6, 10, "#4f81bd"); ret(s.x + 15, s.y + 56, 22, 3, "#6b5440");
-  ret(s.x + s.w - 52, s.y + 34, 38, 28, "#e6e9ef");
-  const qx = s.x + s.w - 33, qy = s.y + 48;           // centro do quadro
-  const px = s.x + 34, py = s.y + s.h - 40;            // canto de baixo, onde fica o objeto
-  const t = performance.now();
+  ret(s.porta.x - 22, s.emCima ? s.y + s.h - 5 : s.y, 44, 6, "#ece2d1");
+
+  // três mesas com cadeira e computador; a do meio é a do agente
+  for (const mx of [s.x + 40, s.mesa.x, s.x + s.w - 40]) {
+    const principal = mx === s.mesa.x;
+    cadeira(mx, s.mesa.y, principal ? "#5a6b8c" : "#7d8aa3");
+    mesa(mx, s.mesa.y - 30, principal && ativo, principal);
+  }
+
+  // estante, quadro, planta e luminária
+  ret(s.x + 12, s.y + 40, 30, 40, "#8a6446"); ret(s.x + 15, s.y + 44, 8, 12, "#c9544d"); ret(s.x + 25, s.y + 44, 6, 12, "#3f86c9");
+  ret(s.x + 33, s.y + 46, 5, 10, "#e0b54a"); ret(s.x + 14, s.y + 58, 26, 3, "#6b4c33"); ret(s.x + 16, s.y + 63, 10, 12, "#3f9a62");
+  ret(s.x + s.w - 52, s.y + 42, 38, 28, "#ffffff"); ctx.strokeStyle = "#b8956b"; ctx.lineWidth = 2; ctx.strokeRect(s.x + s.w - 52, s.y + 42, 38, 28);
+  planta(s.x + s.w - 50, s.y + s.h - 28);
+  abajur(s.x + s.w - 20, s.y + s.h - 12, ativo);
+
+  const qx = s.x + s.w - 33, qy = s.y + 56;           // centro do quadro
+  const px = s.x + 34, py = s.y + s.h - 40;            // canto de baixo, onde fica o objeto da sala
   const piscar = ((t / 400) | 0) % 2 === 0;
   if (nome === "gupy") {                               // lupa e arquivo de pastas
     ctx.strokeStyle = "#3b4252"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(qx - 3, qy - 3, 6, 0, 7); ctx.stroke();
     ret(qx + 2, qy + 2, 6, 3, "#3b4252");
-    ret(px - 14, py - 20, 28, 38, "#7d8696");
-    for (let i = 0; i < 3; i++) { ret(px - 12, py - 18 + i * 12, 24, 10, "#9aa3b2"); ret(px - 3, py - 14 + i * 12, 6, 2, "#4a5160"); }
-  } else if (nome === "email") {                       // envelope e pilha de cartas
+    ret(px - 14, py - 20, 28, 38, "#8d96a6");
+    for (let i = 0; i < 3; i++) { ret(px - 12, py - 18 + i * 12, 24, 10, "#b5bdc9"); ret(px - 3, py - 14 + i * 12, 6, 2, "#4a5160"); }
+  } else if (nome === "email") {                       // envelope, cartas e caixa de correio
     ret(qx - 11, qy - 7, 22, 14, "#f5e6c8"); ctx.strokeStyle = "#b39b6e"; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(qx - 11, qy - 7); ctx.lineTo(qx, qy + 1); ctx.lineTo(qx + 11, qy - 7); ctx.stroke();
-    for (let i = 0; i < 4; i++) ret(px - 14 + (i % 2) * 3, py + 6 - i * 6, 26, 6, i % 2 ? "#f5e6c8" : "#e8d4ab");
-    ret(px + 20, py - 18, 14, 24, "#c0504d"); ret(px + 22, py - 14, 10, 3, "#2b2f36");   // caixa de correio
-  } else if (nome === "jooble") {                      // mapa-múndi e globo
-    ret(qx - 13, qy - 8, 26, 16, "#61afef"); ret(qx - 9, qy - 5, 7, 5, "#5ec48a"); ret(qx + 2, qy - 2, 8, 6, "#5ec48a");
-    ctx.fillStyle = "#3f7fbf"; ctx.beginPath(); ctx.arc(px, py - 8, 12, 0, 7); ctx.fill();
+    for (let i = 0; i < 4; i++) ret(px - 14 + (i % 2) * 3, py + 6 - i * 6, 26, 6, i % 2 ? "#fff4dc" : "#ecd8b0");
+    ret(px + 20, py - 18, 14, 24, "#c9544d"); ret(px + 22, py - 14, 10, 3, "#3b2f25");
+  } else if (nome === "jooble") {                      // mapa e globo
+    ret(qx - 13, qy - 8, 26, 16, "#7cc0f0"); ret(qx - 9, qy - 5, 7, 5, "#5ec48a"); ret(qx + 2, qy - 2, 8, 6, "#5ec48a");
+    bola(px, py - 8, 12, "#3f86c9");
     ret(px - 6, py - 14, 7, 5, "#5ec48a"); ret(px + 2, py - 6, 6, 5, "#5ec48a");
     ret(px - 2, py + 4, 4, 8, "#6b5440"); ret(px - 8, py + 12, 16, 4, "#6b5440");
-  } else if (nome === "triagem") {                     // estrelas de nota e balança
-    ctx.fillStyle = "#e5c07b"; ctx.font = "bold 10px system-ui"; ctx.fillText("★★★", qx - 15, qy + 4);
-    ret(px - 1, py - 22, 3, 30, "#c8a95a"); ret(px - 18, py - 20, 37, 3, "#c8a95a");
-    ret(px - 22, py - 10, 12, 3, "#c8a95a"); ret(px + 11, py - 10, 12, 3, "#c8a95a");
+  } else if (nome === "triagem") {                     // estrelas e balança
+    ctx.fillStyle = "#e0a52a"; ctx.font = "bold 11px system-ui"; ctx.fillText("★★★", qx - 16, qy + 4);
+    ret(px - 1, py - 22, 3, 30, "#b8913f"); ret(px - 18, py - 20, 37, 3, "#b8913f");
+    ret(px - 22, py - 10, 12, 3, "#b8913f"); ret(px + 11, py - 10, 12, 3, "#b8913f");
     ret(px - 8, py + 8, 17, 4, "#8a7440");
   } else if (nome === "telegram") {                    // aviãozinho de papel e antena
-    ctx.fillStyle = "#4fb3e8"; ctx.beginPath(); ctx.moveTo(qx - 12, qy); ctx.lineTo(qx + 12, qy - 8); ctx.lineTo(qx + 2, qy + 8); ctx.closePath(); ctx.fill();
-    ret(px - 12, py, 24, 12, "#2b2f36"); ret(px - 8, py - 22, 2, 22, "#9aa3b2"); ret(px + 6, py - 22, 2, 22, "#9aa3b2");
+    ctx.fillStyle = "#2a9ee0"; ctx.beginPath(); ctx.moveTo(qx - 12, qy); ctx.lineTo(qx + 12, qy - 8); ctx.lineTo(qx + 2, qy + 8); ctx.closePath(); ctx.fill();
+    ret(px - 12, py, 24, 12, "#4a4f5a"); ret(px - 8, py - 22, 2, 22, "#8d96a6"); ret(px + 6, py - 22, 2, 22, "#8d96a6");
     ret(px - 6, py + 4, 3, 3, piscar ? "#5ec48a" : "#2f5a3f"); ret(px, py + 4, 3, 3, piscar ? "#2f5a3f" : "#5ec48a");
   } else if (nome === "curriculo") {                   // folha de currículo e impressora
-    ret(qx - 8, qy - 10, 16, 20, "#ffffff"); for (let i = 0; i < 4; i++) ret(qx - 5, qy - 6 + i * 4, i ? 10 : 6, 2, "#9aa3b2");
-    ret(px - 18, py - 10, 36, 18, "#d7dbe2"); ret(px - 14, py - 16, 28, 6, "#b8bec9"); ret(px + 10, py - 6, 4, 3, ativo ? "#5ec48a" : "#555");
+    ret(qx - 8, qy - 10, 16, 20, "#ffffff"); ctx.strokeStyle = "#ccc"; ctx.lineWidth = 1; ctx.strokeRect(qx - 8, qy - 10, 16, 20);
+    for (let i = 0; i < 4; i++) ret(qx - 5, qy - 6 + i * 4, i ? 10 : 6, 2, "#9aa3b2");
+    ret(px - 18, py - 10, 36, 18, "#e3e6eb"); ret(px - 14, py - 16, 28, 6, "#c4c9d2"); ret(px + 10, py - 6, 4, 3, ativo ? "#3f9a62" : "#888");
     const saida = ativo ? ((t / 120) | 0) % 14 : 4;
     ret(px - 10, py + 8, 20, saida, "#ffffff");
-  } else if (nome === "bot") {                         // rosto de robô e rack de servidores
-    ret(qx - 9, qy - 8, 18, 16, "#aeb6c4"); ret(qx - 5, qy - 4, 3, 3, "#61afef"); ret(qx + 2, qy - 4, 3, 3, "#61afef"); ret(qx - 4, qy + 3, 8, 2, "#2b2f36");
-    ret(px - 14, py - 30, 28, 46, "#20242d");
+  } else if (nome === "bot") {                         // pôster de robô e rack de servidores
+    ret(qx - 9, qy - 8, 18, 16, "#c9ced8"); ret(qx - 5, qy - 4, 3, 3, "#3f86c9"); ret(qx + 2, qy - 4, 3, 3, "#3f86c9"); ret(qx - 4, qy + 3, 8, 2, "#3b2f25");
+    ret(px - 14, py - 30, 28, 46, "#3b3f48");
     for (let i = 0; i < 4; i++) {
-      ret(px - 12, py - 28 + i * 11, 24, 9, "#2e3440");
+      ret(px - 12, py - 28 + i * 11, 24, 9, "#4a4f5a");
       const aceso = ativo && (((t / 250) | 0) + i) % 3 !== 0;
-      ret(px + 6, py - 25 + i * 11, 3, 3, aceso ? "#5ec48a" : "#3b4252");
-      ret(px + 1, py - 25 + i * 11, 3, 3, aceso && i % 2 ? "#61afef" : "#3b4252");
+      ret(px + 6, py - 25 + i * 11, 3, 3, aceso ? "#5ec48a" : "#2e323a");
+      ret(px + 1, py - 25 + i * 11, 3, 3, aceso && i % 2 ? "#61afef" : "#2e323a");
     }
   }
 }
 
 function mesa(x, y, ligado, principal) {
-  ret(x - 26, y + 14, 52, 14, "#6b5440");          // tampo
-  ret(x - 24, y + 28, 4, 12, "#4a3b2c"); ret(x + 20, y + 28, 4, 12, "#4a3b2c");
-  ret(x - 14, y - 6, 28, 20, "#1b1f27");           // monitor
+  sombra(x, y + 40, 28, 4);
+  ret(x - 24, y + 28, 4, 12, "#6b4c33"); ret(x + 20, y + 28, 4, 12, "#6b4c33");
+  rr(x - 28, y + 12, 56, 17, 3, "#9b7350"); ret(x - 28, y + 12, 56, 4, "#b48a64");   // tampo
+  rr(x - 15, y - 8, 30, 21, 2, "#2f3440");                                          // monitor
   const t = performance.now() / 120;
   if (ligado) {
-    ret(x - 12, y - 4, 24, 16, "#16341f");
-    for (let i = 0; i < 4; i++) {                   // linhas "digitando"
+    ret(x - 13, y - 6, 26, 17, "#1f4a2e");
+    for (let i = 0; i < 4; i++) {                    // linhas "digitando"
       const largura = 6 + ((Math.sin(t + i * 1.7) + 1) * 7) | 0;
-      ret(x - 10, y - 2 + i * 4, largura, 2, "#5ec48a");
+      ret(x - 11, y - 4 + i * 4, largura, 2, "#7be09f");
     }
+    ctx.fillStyle = "rgba(123,224,159,.18)"; ctx.fillRect(x - 20, y - 12, 40, 30);
   } else {
-    ret(x - 12, y - 4, 24, 16, principal ? "#232a36" : "#1f242d");
+    ret(x - 13, y - 6, 26, 17, principal ? "#4a5466" : "#56606f");
   }
-  ret(x - 3, y + 14, 6, 2, "#1b1f27");
+  ret(x - 3, y + 13, 6, 2, "#2f3440");
+  ret(x - 10, y + 18, 20, 4, "#e9e2d6");             // teclado
+  if (principal) { ret(x + 18, y + 6, 2, 8, "#5a4636"); ret(x + 14, y + 3, 10, 4, "#f0c35a"); }  // luminária de mesa
 }
 
-function desenharBoneco(b) {
-  const v = VISUAL[b.nome] || { camisa: "#aaa", cabelo: "#333" };
+// ---------------------------------------------------------------------------
+// Desenho: bonecos (estilo chibi: cabeça grande, corpo pequeno)
+// ---------------------------------------------------------------------------
+function desenharBoneco(b, t) {
+  const v = VISUAL[b.nome] || VISUAL.gupy;
   const sit = b.info ? b.info.situacao : "parado";
   const andando = b.caminho.length > 0;
   const sentado = !andando && (b.lugar !== "descanso" || b.acao === "sofa");
-  const x = Math.round(b.x), y = Math.round(b.y);
-  const apagado = sit === "desligado";
-  ctx.globalAlpha = apagado ? 0.45 : 1;
+  const x = Math.round(b.x);
+  const pulo = andando ? Math.abs(Math.sin(b.passo)) * 2 : 0;
+  const y = Math.round(b.y - pulo + (sentado ? 2 : 0));
+  ctx.globalAlpha = sit === "desligado" && b.nome !== "bot" ? 0.6 : 1;
 
-  // sombra
-  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(x, y + 2, 10, 4, 0, 0, 7); ctx.fill();
-  // pernas (mexem ao andar)
-  const balanco = andando ? Math.round(Math.sin(b.passo) * 3) : 0;
-  if (!sentado) { ret(x - 6, y - 10 + balanco, 5, 10, "#2d3340"); ret(x + 1, y - 10 - balanco, 5, 10, "#2d3340"); }
-  else ret(x - 7, y - 8, 14, 6, "#2d3340");
-  // corpo
-  if (b.nome === "bot") {
-    ret(x - 9, y - 26, 18, 16, v.camisa); ret(x - 5, y - 21, 10, 6, "#2b2f36");
-    ret(x - 8, y - 40, 16, 14, "#aeb6c4"); ret(x - 5, y - 36, 3, 3, sit === "plantao" || sit === "trabalhando" ? "#61afef" : "#555");
-    ret(x + 2, y - 36, 3, 3, sit === "plantao" || sit === "trabalhando" ? "#61afef" : "#555");
-    ret(x - 1, y - 46, 2, 6, "#aeb6c4"); ret(x - 2, y - 48, 4, 3, "#e06c75");
+  sombra(x, Math.round(b.y) + 1, 11, 4);
+  // pernas
+  if (!sentado) {
+    const bal = andando ? Math.round(Math.sin(b.passo) * 2) : 0;
+    ret(x - 6, y - 9 + bal, 5, 8, v.calca); ret(x + 1, y - 9 - bal, 5, 8, v.calca);
+    ret(x - 7, y - 2 + bal, 6, 3, "#3b2f25"); ret(x + 1, y - 2 - bal, 6, 3, "#3b2f25");
   } else {
-    ret(x - 9, y - 26, 18, 16, v.camisa);
-    ret(x - 12, y - 25, 3, 10, v.camisa); ret(x + 9, y - 25, 3, 10, v.camisa);   // braços
-    ret(x - 7, y - 40, 14, 14, "#f1c9a5");                                       // cabeça
-    ret(x - 7, y - 42, 14, 5, v.cabelo); ret(x - 8, y - 40, 3, 6, v.cabelo);
-    ret(x - 4, y - 34, 2, 2, "#222"); ret(x + 2, y - 34, 2, 2, "#222");
-    if (sentado && sit === "trabalhando") {                                        // mãos no teclado
-      const t = (performance.now() / 90) | 0;
-      ret(x - 12, y - 18 - (t % 2), 3, 3, "#f1c9a5"); ret(x + 9, y - 18 - ((t + 1) % 2), 3, 3, "#f1c9a5");
-    }
+    ret(x - 8, y - 9, 16, 6, v.calca); ret(x - 8, y - 3, 6, 3, "#3b2f25"); ret(x + 2, y - 3, 6, 3, "#3b2f25");
   }
-  if (!andando) desenharAtividade(b, x, y);
+  // corpo
+  rr(x - 9, y - 23, 18, 15, 4, v.camisa);
+  ret(x - 9, y - 11, 18, 2, "rgba(0,0,0,.12)");
+  const mexe = sentado && sit === "trabalhando" ? (((t / 90) | 0) % 2) : 0;   // digitando
+  rr(x - 13, y - 22, 4, 11, 2, v.camisa); rr(x + 9, y - 22, 4, 11, 2, v.camisa);
+  ret(x - 13, y - 12 - mexe, 4, 3, v.pele); ret(x + 9, y - 12 - (1 - mexe) * (sentado && sit === "trabalhando" ? 1 : 0), 4, 3, v.pele);
+
+  if (b.nome === "bot") {
+    const ligado = sit === "plantao" || sit === "trabalhando";
+    ret(x - 1, y - 50, 2, 6, "#8d96a6"); bola(x, y - 51, 3, ligado && ((t / 500) | 0) % 2 ? "#ff6b6b" : "#c9544d");
+    rr(x - 13, y - 45, 26, 22, 7, v.pele);
+    rr(x - 10, y - 41, 20, 14, 4, "#2b3442");
+    if (ligado) { ret(x - 6, y - 37, 3, 5, "#61c3ff"); ret(x + 3, y - 37, 3, 5, "#61c3ff"); ret(x - 3, y - 31, 6, 1, "#61c3ff"); }
+    else { ret(x - 7, y - 35, 5, 1, "#8d96a6"); ret(x + 2, y - 35, 5, 1, "#8d96a6"); }
+    ret(x - 3, y - 19, 6, 4, ligado ? "#5ec48a" : "#8d96a6");
+  } else {
+    rr(x - 12, y - 45, 24, 23, 8, v.pele);                                             // cabeça grande
+    rr(x - 13, y - 48, 26, 10, 5, v.cabelo);                                           // cabelo
+    ret(x - 13, y - 42, 4, 10, v.cabelo); ret(x + 9, y - 42, 4, 8, v.cabelo); ret(x - 6, y - 41, 9, 3, v.cabelo);
+    const piscando = ((t / 120 + b.semente * 40) | 0) % 36 === 0;
+    const dormindo = sit === "desligado";
+    if (piscando || dormindo) { ret(x - 7, y - 33, 4, 1, "#2b2018"); ret(x + 4, y - 33, 4, 1, "#2b2018"); }
+    else { ret(x - 7, y - 35, 3, 4, "#2b2018"); ret(x + 4, y - 35, 3, 4, "#2b2018"); ret(x - 6, y - 35, 1, 1, "#fff"); ret(x + 5, y - 35, 1, 1, "#fff"); }
+    ret(x - 10, y - 30, 3, 2, "rgba(240,120,110,.45)"); ret(x + 7, y - 30, 3, 2, "rgba(240,120,110,.45)");
+    ret(x - 1, y - 28, 3, 1, "#8a4a3a");
+  }
+  if (!andando) desenharAtividade(b, x, y, t);
   ctx.globalAlpha = 1;
 
-  // balão: trabalhando, erro, plantão ou dormindo
-  if (sit === "trabalhando" && !andando) balao(x, y - 52, b.info.detalhe || "trabalhando...", "#e6e9ef", "#1b1f27");
-  else if (sit === "erro") balao(x, y - 52, "! " + (b.info.detalhe || "erro"), "#ffd7da", "#7a1f28");
+  // balão de texto, zzz ou emoji
+  const aprovando = b.nome === "telegram" && aprovarVisivel;
+  if (aprovando) return;
+  if (sit === "trabalhando" && !andando) balao(x, y - 56, b.info.detalhe || "trabalhando...", "#ffffff", "#3b2f25");
+  else if (sit === "erro") balao(x, y - 56, "! " + (b.info.detalhe || "erro"), "#ffe3e1", "#9c2f28");
   else if (sit === "desligado" && b.nome === "bot" && !andando) zzz(x, y);
-  else if (selecionado === b.nome && b.info) balao(x, y - 52, b.info.detalhe || "", "#e6e9ef", "#1b1f27");
+  else if (selecionado === b.nome && b.info) balao(x, y - 56, b.info.detalhe || "", "#ffffff", "#3b2f25");
+  else desenharEmoji(b, x, y, t, andando);
 }
 
-// O que o boneco faz no descanso: café, água, regar a planta (o sofá já é a pose sentada).
-function desenharAtividade(b, x, y) {
-  const t = performance.now() / 300;
-  if (b.acao === "cafe" && b.nome !== "bot") {
-    const gole = Math.sin(t / 2) > 0.85 ? -8 : 0;                    // de vez em quando leva à boca
-    ret(x + 9, y - 24 + gole, 6, 7, "#f5f1e8"); ret(x + 15, y - 22 + gole, 2, 4, "#f5f1e8");
-    ret(x + 10, y - 23 + gole, 4, 2, "#6b4a2e");
+// O que o boneco faz no descanso: café, água, regar a planta, pingue-pongue.
+function desenharAtividade(b, x, y, t) {
+  const f = t / 300;
+  if (b.nome === "bot") return;
+  if (b.acao === "cafe") {
+    const gole = Math.sin(f / 2 + b.semente * 6) > 0.85 ? -9 : 0;     // de vez em quando leva à boca
+    ret(x + 9, y - 21 + gole, 7, 8, "#ffffff"); ret(x + 16, y - 19 + gole, 2, 4, "#ffffff");
+    ret(x + 10, y - 20 + gole, 5, 2, "#6b4a2e");
     for (let i = 0; i < 3; i++) {                                     // fumacinha
-      const fy = ((t * 6 + i * 5) % 14) | 0;
-      ret(x + 10 + (i % 2) * 3, y - 28 + gole - fy, 2, 2, `rgba(230,230,230,${0.6 - fy / 25})`);
+      const fy = ((f * 6 + i * 5) % 14) | 0;
+      ret(x + 10 + (i % 2) * 3, y - 25 + gole - fy, 2, 2, `rgba(160,150,140,${0.6 - fy / 25})`);
     }
-  } else if (b.acao === "agua" && b.nome !== "bot") {
-    ret(x + 9, y - 22, 5, 6, "#bfe3ff"); ret(x + 10, y - 20, 3, 3, "#61afef");
-  } else if (b.acao === "planta" && b.nome !== "bot") {
-    ret(x - 20, y - 22, 9, 7, "#4ea860"); ret(x - 24, y - 24, 5, 2, "#4ea860");  // regador
+  } else if (b.acao === "agua") {
+    ret(x + 9, y - 20, 6, 7, "#d6efff"); ret(x + 10, y - 17, 4, 3, "#61afef");
+  } else if (b.acao === "planta") {
+    ret(x - 22, y - 20, 9, 7, "#4f9a55"); ret(x - 26, y - 22, 5, 2, "#4f9a55");  // regador
     for (let i = 0; i < 3; i++) {
-      const gy = ((t * 8 + i * 4) % 12) | 0;
-      ret(x - 26 - i * 2, y - 20 + gy, 2, 2, "#61afef");
+      const gy = ((f * 8 + i * 4) % 12) | 0;
+      ret(x - 28 - i * 2, y - 18 + gy, 2, 2, "#3f86c9");
+    }
+  } else if (b.acao === "pingpong") {
+    const lado = b.x < 865 ? 1 : -1;                                  // raquete virada para a mesa
+    const golpe = Math.sin(t / 650 * Math.PI) * 3;
+    ret(x + lado * 14 - 1, y - 12, 2, 5, "#6b4c33"); bola(x + lado * 14, y - 16 + golpe, 4, "#d9473f");
+  }
+}
+
+function desenharEmoji(b, x, y, t, andando) {
+  let e = null;
+  if (b.emojiTemp && t < b.emojiTemp.ate) e = b.emojiTemp.e;
+  else if (!andando && b.lugar === "descanso") {
+    const ciclo = (t / 1000 + b.semente * 7) % 8;                     // aparece ~3 s a cada 8 s
+    if (ciclo < 3) {
+      e = EMOJI_DA_ACAO[b.acao] || null;
+      if (b.acao === "sofa" && b.nome === "bot") e = null;
+      if (!b.acao && conversando(b)) e = "💬";
     }
   }
+  if (!e) return;
+  const sobe = Math.sin(t / 250) * 1.5;
+  bola(x + 15, y - 56 + sobe, 11, "#ffffff");
+  ctx.strokeStyle = "#e4d5bd"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + 15, y - 56 + sobe, 11, 0, 7); ctx.stroke();
+  ctx.font = `13px ${FONTE_EMOJI}`; ctx.textAlign = "center"; ctx.fillStyle = "#000";
+  ctx.fillText(e, x + 15, y - 51 + sobe); ctx.textAlign = "left";
+}
+
+function conversando(b) {
+  return Object.values(bonecos).some(o => o !== b && !o.caminho.length && o.lugar === "descanso" && !o.acao &&
+                                          Math.hypot(o.x - b.x, o.y - b.y) < 80);
+}
+
+function desenharBolinha(t) {
+  const jogando = PINGPONG.every(i => Object.values(bonecos).some(o => o.alvoFinal && o.alvoFinal.espaco === i && !o.caminho.length));
+  if (!jogando) { bola(840, 446, 2.5, "#ffffff"); return; }
+  const fase = (t / 650) % 2, ida = fase < 1 ? fase : 2 - fase;     // vai e volta entre os jogadores
+  const bx = 802 + ida * 126, by = 436 + Math.sin(ida * Math.PI) * 6;
+  const altura = 4 + Math.abs(Math.sin(ida * Math.PI * 2)) * 10;     // quica uma vez em cada lado
+  sombra(bx, by + 2, 3, 1.5);
+  bola(bx, by - altura, 2.5, "#ffffff");
 }
 
 function zzz(x, y) {
   const t = performance.now() / 700;
-  ctx.font = "bold 11px system-ui"; ctx.fillStyle = "#9aa3b2";
+  ctx.font = "bold 12px system-ui"; ctx.fillStyle = "#6a7a92";
   for (let i = 0; i < 3; i++) {
     const fase = (t + i / 3) % 1;
     ctx.globalAlpha = 1 - fase;
-    ctx.fillText("z", x + 8 + fase * 10 + i * 3, y - 42 - fase * 18);
+    ctx.fillText("z", x + 10 + fase * 10 + i * 3, y - 46 - fase * 18);
   }
   ctx.globalAlpha = 1;
 }
 
-// Nomes embaixo dos bonecos, sem um ficar em cima do outro.
+// Crachá com o nome embaixo de cada boneco, sem um ficar em cima do outro.
 function desenharRotulos(lista) {
   const ocupados = [];
-  ctx.font = "11px system-ui"; ctx.textAlign = "center";
+  ctx.font = "bold 11px system-ui"; ctx.textAlign = "center";
   for (const b of lista) {
-    const x = Math.round(b.x), largura = ctx.measureText(b.rotulo).width + 8;
+    const v = VISUAL[b.nome] || VISUAL.gupy;
+    const x = Math.round(b.x), largura = ctx.measureText(b.rotulo).width + 14;
     let y = Math.round(b.y) + 5;
     for (let tentativa = 0; tentativa < 4; tentativa++) {
-      const bate = ocupados.some(r => x - largura / 2 < r.x + r.w && x + largura / 2 > r.x && y < r.y + 14 && y + 14 > r.y);
+      const bate = ocupados.some(r => x - largura / 2 < r.x + r.w && x + largura / 2 > r.x && y < r.y + 15 && y + 15 > r.y);
       if (!bate) break;
-      y += 14;
+      y += 15;
     }
     ocupados.push({ x: x - largura / 2, y, w: largura });
-    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillRect(x - largura / 2, y, largura, 14);
-    ctx.fillStyle = selecionado === b.nome ? "#e5c07b" : "#e6e9ef";
+    rr(x - largura / 2, y, largura, 15, 7, selecionado === b.nome ? "#3b2f25" : v.tag);
+    ctx.fillStyle = "#ffffff";
     ctx.fillText(b.rotulo, x, y + 11);
   }
   ctx.textAlign = "left";
 }
 
 function balao(x, y, texto, corFundo, corTexto) {
-  texto = texto.length > 42 ? texto.slice(0, 41) + "…" : texto;
+  texto = texto.length > 44 ? texto.slice(0, 43) + "…" : texto;
   ctx.font = "11px system-ui";
-  const w = ctx.measureText(texto).width + 12;
-  let bx = Math.max(4, Math.min(W - w - 4, x - w / 2));
-  ret(bx, y - 16, w, 18, corFundo);
-  ret(x - 3, y + 2, 6, 4, corFundo);
-  ctx.fillStyle = corTexto; ctx.fillText(texto, bx + 6, y - 3);
+  const w = ctx.measureText(texto).width + 14;
+  const bx = Math.max(4, Math.min(W - w - 4, x - w / 2));
+  rr(bx - 1, y - 18, w + 2, 22, 7, "#d9c7aa");
+  rr(bx, y - 17, w, 20, 6, corFundo);
+  ctx.fillStyle = corFundo; ctx.beginPath(); ctx.moveTo(x - 4, y + 3); ctx.lineTo(x + 4, y + 3); ctx.lineTo(x, y + 8); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = corTexto; ctx.fillText(texto, bx + 7, y - 3);
 }
 
 let ultimo = performance.now();
 function quadro(agora) {
   const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
-  desenharPiso();
-  for (const [nome, s] of Object.entries(SALAS)) desenharSala(nome, s);
+  desenharPiso(agora);
+  for (const [nome, s] of Object.entries(SALAS)) desenharSala(nome, s, agora);
   const lista = Object.values(bonecos);
   for (const b of lista) atualizarBoneco(b, dt);
-  lista.sort((a, b) => a.y - b.y).forEach(desenharBoneco);   // quem está mais embaixo fica na frente
+  desenharBolinha(agora);
+  lista.sort((a, b) => a.y - b.y).forEach(b => desenharBoneco(b, agora));   // quem está mais embaixo fica na frente
   desenharRotulos(lista);
+  posicionarAprovar();
   requestAnimationFrame(quadro);
 }
 requestAnimationFrame(quadro);
@@ -487,7 +760,7 @@ tela.addEventListener("click", (ev) => {
   const r = tela.getBoundingClientRect();
   const px = (ev.clientX - r.left) * W / r.width, py = (ev.clientY - r.top) * H / r.height;
   let achado = null;
-  for (const b of Object.values(bonecos)) if (Math.abs(px - b.x) < 14 && py > b.y - 50 && py < b.y + 18) achado = b;
+  for (const b of Object.values(bonecos)) if (Math.abs(px - b.x) < 15 && py > b.y - 52 && py < b.y + 20) achado = b;
   selecionado = achado ? achado.nome : null;
   mostrarDetalhe();
 });
@@ -497,15 +770,121 @@ function mostrarDetalhe() {
   el.textContent = "";
   const b = selecionado && bonecos[selecionado];
   if (!b || !b.info) return;
-  const nomes = { trabalhando: "trabalhando", parado: "parado", erro: "deu erro", plantao: "de plantão", desligado: "desligado" };
+  const nomes = { trabalhando: "trabalhando", parado: "parado", erro: "deu erro", plantao: "de plantão",
+                  desligado: "desligado", aguardando: "esperando sua resposta" };
   const negrito = document.createElement("b"); negrito.textContent = b.rotulo;
   el.append(negrito, ` · ${nomes[b.info.situacao] || b.info.situacao} · ${b.info.detalhe || ""}`);
   if (b.info.ultimo_fim) el.append(` · última vez: ${new Date(b.info.ultimo_fim).toLocaleString("pt-BR")}`);
 }
 
 // ---------------------------------------------------------------------------
-// Dados: pergunta ao servidor a cada 3 segundos
+// Balão de aprovação: a vaga mais recente que espera 👍/👎, em cima do Mensageiro
 // ---------------------------------------------------------------------------
+const aprovarEl = document.getElementById("aprovar");
+let pendenteAtual = null;        // vaga mostrada no balão
+let aprovarVisivel = false;
+let decidindo = false;           // enquanto mostra "Anotado", não troca a vaga
+const escondidas = new Set();    // vagas que você fechou com o ×
+const jaDecididas = new Set();
+
+function atualizarPendente(pendente) {
+  if (decidindo) return;
+  if (pendente && (escondidas.has(pendente.id) || jaDecididas.has(pendente.id))) pendente = null;
+  if (!pendente) { pendenteAtual = null; return; }
+  if (pendenteAtual && pendenteAtual.id === pendente.id) return;
+  pendenteAtual = pendente;
+  aprovarEl.querySelector(".nota-txt").textContent = pendente.nota != null ? Number(pendente.nota).toFixed(1) : "-";
+  aprovarEl.querySelector(".titulo").textContent = (pendente.titulo || "").trim();
+  aprovarEl.querySelector(".empresa").textContent = pendente.empresa || "-";
+  const link = aprovarEl.querySelector("a.ver");
+  if (/^https?:\/\//.test(pendente.url || "")) { link.href = pendente.url; link.hidden = false; } else { link.removeAttribute("href"); link.hidden = true; }
+  aprovarEl.querySelector(".corpo").hidden = false;
+  aprovarEl.querySelector(".feito").hidden = true;
+  aprovarEl.querySelector(".aviso").hidden = true;
+  aprovarEl.querySelectorAll("button.d").forEach(bt => { bt.disabled = false; });
+}
+
+// Mostra o balão só quando o Mensageiro já está sentado na mesa dele.
+function posicionarAprovar() {
+  const b = bonecos.telegram;
+  const deveMostrar = !!pendenteAtual && b && !b.caminho.length && b.lugar === "telegram";
+  if (deveMostrar !== aprovarVisivel) { aprovarVisivel = deveMostrar; aprovarEl.hidden = !deveMostrar; }
+  if (!deveMostrar) return;
+  const esc = tela.clientWidth / W;
+  const meia = aprovarEl.offsetWidth / 2;
+  const cx = b.x * esc;
+  const cxLimitado = Math.max(meia + 6, Math.min(tela.clientWidth - meia - 6, cx));
+  aprovarEl.style.left = cxLimitado + "px";
+  aprovarEl.style.top = Math.max(aprovarEl.offsetHeight + 6, (b.y - 56) * esc) + "px";
+  aprovarEl.style.setProperty("--seta", Math.max(10, Math.min(90, 50 + (cx - cxLimitado) / aprovarEl.offsetWidth * 100)) + "%");
+}
+
+aprovarEl.querySelector(".fechar").addEventListener("click", () => {
+  if (pendenteAtual) escondidas.add(pendenteAtual.id);
+  pendenteAtual = null; decidindo = false;
+});
+
+aprovarEl.querySelectorAll("button.d").forEach(botao => botao.addEventListener("click", async () => {
+  const vaga = pendenteAtual;
+  if (!vaga || decidindo) return;
+  const decisao = botao.dataset.decisao;
+  const aviso = aprovarEl.querySelector(".aviso");
+  aprovarEl.querySelectorAll("button.d").forEach(bt => { bt.disabled = true; });
+  aviso.hidden = true;
+  try {
+    if (!DEMO) {
+      const resposta = await fetch("/api/decisao", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: vaga.id, decisao }),
+      });
+      const corpo = await resposta.json().catch(() => ({}));
+      if (!resposta.ok) throw new Error(corpo.erro || `erro ${resposta.status}`);
+    } else {
+      demoDecidiu(vaga, decisao);
+    }
+  } catch (erro) {
+    aviso.textContent = "Não consegui anotar: " + erro.message;
+    aviso.hidden = false;
+    aprovarEl.querySelectorAll("button.d").forEach(bt => { bt.disabled = false; });
+    return;
+  }
+  // Igual ao Telegram: os botões viram a decisão com um ✓.
+  decidindo = true;
+  jaDecididas.add(vaga.id);
+  aprovarEl.querySelector(".corpo").hidden = true;
+  const feito = aprovarEl.querySelector(".feito");
+  feito.textContent = (decisao === "candidatei" ? "👍 Me candidatei" : "👎 Sem interesse") + " ✓";
+  feito.hidden = false;
+  if (bonecos.telegram) bonecos.telegram.emojiTemp = { e: decisao === "candidatei" ? "👍" : "👎", ate: performance.now() + 4000 };
+  setTimeout(() => { decidindo = false; pendenteAtual = null; buscarEstado(); }, 1800);
+}));
+
+// ---------------------------------------------------------------------------
+// Painel embaixo: o que está acontecendo, números e últimas vagas
+// ---------------------------------------------------------------------------
+let ultimoEventoVisto = null;
+
+function preencherFeed(eventos) {
+  const ul = document.getElementById("feed");
+  ul.textContent = "";
+  if (!eventos || !eventos.length) {
+    const li = document.createElement("li"); li.textContent = "Nada ainda. Quando o monitor rodar, aparece aqui.";
+    ul.append(li); return;
+  }
+  for (const ev of eventos) {
+    const li = document.createElement("li");
+    if (ultimoEventoVisto !== null && ev.id > ultimoEventoVisto) li.className = "novo";
+    const hora = document.createElement("span"); hora.className = "hora";
+    hora.textContent = new Date(ev.criado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const quem = document.createElement("span"); quem.className = "quem";
+    quem.style.color = (VISUAL[ev.agente] || VISUAL.gupy).tag;
+    quem.textContent = `${ICONES[ev.agente] || "•"} ${ROTULOS[ev.agente] || ev.agente}`;
+    const texto = document.createElement("span"); texto.className = "texto"; texto.textContent = ev.texto;
+    li.append(hora, quem, texto); ul.append(li);
+  }
+  ultimoEventoVisto = Math.max(...eventos.map(e => e.id));
+}
+
 function preencherPainel(dados) {
   const c = dados.contagens || {};
   const numeros = document.getElementById("numeros");
@@ -532,6 +911,19 @@ function preencherPainel(dados) {
     selo.textContent = v.decisao === "candidatei" ? "👍 candidatei" : "aguardando";
     li.append(nota, meio, selo); ul.append(li);
   }
+  contagensSalas = dados.salas || {};
+  preencherFeed(dados.eventos);
+  atualizarPendente(dados.pendente);
+}
+
+// Se há vaga esperando resposta, o Mensageiro vai para a mesa dele e espera (a não ser que esteja ocupado).
+function marcarAguardando(agentes, pendente) {
+  const m = agentes.find(a => a.nome === "telegram");
+  const temPendente = pendente && !escondidas.has(pendente.id) && !jaDecididas.has(pendente.id);
+  if (m && temPendente && !["trabalhando", "erro"].includes(m.situacao)) {
+    m.situacao = "aguardando";
+    m.detalhe = "esperando sua resposta";
+  }
 }
 
 async function buscarEstado() {
@@ -543,7 +935,7 @@ async function buscarEstado() {
     if (!resposta.ok) throw new Error(dados.erro || resposta.status);
     const agora = Date.now();
     for (const a of dados.agentes) a.situacao = situacaoDe(a, agora);
-    dadosAtuais = dados;
+    marcarAguardando(dados.agentes, dados.pendente);
     aplicarEstado(dados.agentes);
     preencherPainel(dados);
     mostrarDetalhe();
@@ -556,23 +948,53 @@ async function buscarEstado() {
   }
 }
 
-// Modo demonstração: inventa trabalho para ver os bonecos andando.
+// ---------------------------------------------------------------------------
+// Modo demonstração: inventa trabalho para ver os bonecos andando (?demo=1)
+// ---------------------------------------------------------------------------
 const estadoDemo = {};
+const eventosDemo = [];
+let idDemo = 0;
+const vagasDemo = [
+  { id: 1, titulo: "Estágio em Suporte Técnico de TI", empresa: "Empresa Exemplo", nota: 8.6, url: "https://example.com/vaga/1" },
+  { id: 2, titulo: "Estágio em Segurança da Informação", empresa: "Outra Empresa", nota: 7.9, url: "https://example.com/vaga/2" },
+  { id: 3, titulo: "Estágio em Infraestrutura e Redes", empresa: "Mais Uma", nota: 7.2, url: "https://example.com/vaga/3" },
+];
+let pendenteDemo = 0;
+const contagemDemo = { gupy: 14, email: 5, jooble: 22, triagem: 41, telegram: 3, curriculo: 3, bot: 3 };
+
+function demoEvento(agente, texto) {
+  eventosDemo.unshift({ id: ++idDemo, agente, texto, criado_em: new Date().toISOString() });
+  eventosDemo.length = Math.min(eventosDemo.length, 12);
+}
+function demoDecidiu(vaga, decisao) {
+  demoEvento("telegram", `${decisao === "candidatei" ? "👍 Me candidatei" : "👎 Sem interesse"} (pelo escritório): ${vaga.titulo}`);
+  pendenteDemo++;
+  contagemDemo.bot = Math.max(0, contagemDemo.bot - 1);
+}
+
 function demo() {
   const nomes = Object.keys(SALAS);
-  const rotulos = { gupy: "Gupy", email: "Carteiro", jooble: "Jooble", triagem: "Triagem", telegram: "Mensageiro", curriculo: "Redator", bot: "Bot" };
   const frases = { gupy: "buscando 'estágio suporte'...", email: "lendo alertas do LinkedIn...", jooble: "consultando a API...",
                    triagem: "dando nota a 12 vagas...", telegram: "avisando 2 vagas boas...", curriculo: "escrevendo a carta...", bot: "anotando sua resposta..." };
+  const terminou = { gupy: "3 vagas novas", email: "2 vagas nos e-mails", jooble: "5 vagas novas", triagem: "⭐ nota 8.6: Estágio em Suporte Técnico de TI",
+                     telegram: "📱 avisou: Estágio em Segurança da Informação", curriculo: "currículo e carta prontos", bot: "de plantão" };
   if (!Object.keys(estadoDemo).length || Math.random() < 0.5) {
+    for (const n of nomes) if (estadoDemo[n] === "trabalhando") { demoEvento(n, terminou[n]); contagemDemo[n] += n === "bot" ? 0 : 1; }
     const escolhido = nomes[(Math.random() * nomes.length) | 0];
     for (const n of nomes) estadoDemo[n] = n === "bot" ? "plantao" : "parado";
-    estadoDemo[escolhido] = Math.random() < 0.1 ? "erro" : "trabalhando";
+    estadoDemo[escolhido] = Math.random() < 0.08 ? "erro" : "trabalhando";
+    if (estadoDemo[escolhido] === "trabalhando") demoEvento(escolhido, frases[escolhido]);
+    else demoEvento(escolhido, "⚠️ o site não respondeu");
   }
-  const agentes = nomes.map(n => ({ nome: n, rotulo: rotulos[n], situacao: estadoDemo[n],
-    detalhe: estadoDemo[n] === "trabalhando" ? frases[n] : estadoDemo[n] === "erro" ? "o site não respondeu" : "terminou: 3 vagas novas" }));
+  const agentes = nomes.map(n => ({ nome: n, rotulo: ROTULOS[n], situacao: estadoDemo[n],
+    detalhe: estadoDemo[n] === "trabalhando" ? frases[n] : estadoDemo[n] === "erro" ? "o site não respondeu" : terminou[n] }));
+  const pendente = vagasDemo[pendenteDemo % vagasDemo.length];
+  if (jaDecididas.has(pendente.id) && pendenteDemo % vagasDemo.length === vagasDemo.length - 1) jaDecididas.clear();
+  marcarAguardando(agentes, pendente);
   aplicarEstado(agentes);
   preencherPainel({ contagens: { total: 512, aprovadas: 38, hoje: 21, avisadas: 6, candidatei: 2, sem_interesse: 1 },
-    ultimas: [{ titulo: "Estágio em Suporte de TI", empresa: "Empresa Exemplo", nota: 8.4, fonte: "gupy", url: "" }] });
+    salas: { ...contagemDemo }, eventos: eventosDemo.slice(), pendente,
+    ultimas: vagasDemo.map(v => ({ ...v, fonte: "gupy" })) });
 }
 
 buscarEstado();
