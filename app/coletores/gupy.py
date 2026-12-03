@@ -8,27 +8,27 @@ O que ele faz, em ordem:
 4. Grava tudo no PostgreSQL. Se a vaga já existe no banco, ela é ignorada (não duplica).
 5. Mostra no terminal só as vagas NOVAS que passaram nos filtros.
 
-Como rodar:
-    python coletor_gupy.py              -> coleta e grava no banco
-    python coletor_gupy.py --sem-banco  -> só mostra no terminal (teste sem Docker)
-    python coletor_gupy.py --mostrar-descartadas  -> mostra também o motivo dos descartes
-    python coletor_gupy.py --todas      -> lista todas as vagas aprovadas que já estão no banco
+Como rodar (sempre a partir da pasta raiz do projeto):
+    python -m app.coletores.gupy              -> coleta e grava no banco
+    python -m app.coletores.gupy --sem-banco  -> só mostra no terminal (teste sem Docker)
+    python -m app.coletores.gupy --mostrar-descartadas  -> mostra também o motivo dos descartes
+    python -m app.coletores.gupy --todas      -> lista todas as vagas aprovadas que já estão no banco
 
 Importante: a busca demora cerca de 1 minuto (são 22 termos com pausa entre eles).
 Na segunda vez em diante só aparecem vagas NOVAS. Se não houver nenhuma, ele avisa.
 """
 
 import argparse
-import os
 import re
 import sys
 import time
-import unicodedata
 from datetime import timezone
-from pathlib import Path
 
 import requests
-from dotenv import load_dotenv
+
+from app import config  # noqa: F401  (carrega o .env)
+from app.banco import conectar_banco
+from app.util import MODELOS, configurar_terminal, data_curta, normalizar
 
 # ---------------------------------------------------------------------------
 # Configuração
@@ -128,15 +128,6 @@ ANOS_EXPERIENCIA_MAXIMO = 1  # acima disso, descarta
 # ---------------------------------------------------------------------------
 # Funções de apoio
 # ---------------------------------------------------------------------------
-
-def normalizar(texto):
-    """Deixa o texto em minúsculas e sem acentos, para comparar com facilidade."""
-    if not texto:
-        return ""
-    sem_acento = unicodedata.normalize("NFKD", texto)
-    sem_acento = "".join(c for c in sem_acento if not unicodedata.combining(c))
-    return sem_acento.lower()
-
 
 def buscar_vagas(termo, sessao):
     """Busca todas as páginas de um termo no Gupy e devolve a lista de vagas."""
@@ -238,26 +229,6 @@ def avaliar_vaga(vaga):
 # Banco de dados
 # ---------------------------------------------------------------------------
 
-def conectar_banco():
-    import psycopg  # importado aqui para o modo --sem-banco funcionar sem o pacote
-
-    conexao = psycopg.connect(
-        # 127.0.0.1 e não "localhost": no Windows o "localhost" tenta primeiro o IPv6 (::1),
-        # que o Docker não escuta, e o script fica parado esperando antes de tentar o IPv4.
-        host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
-        port=os.getenv("POSTGRES_PORT", "5432"),
-        user=os.getenv("POSTGRES_USER"),
-        password=os.getenv("POSTGRES_PASSWORD"),
-        dbname=os.getenv("POSTGRES_DB"),
-        connect_timeout=10,  # se o banco não responder em 10 s, mostra o erro em vez de travar
-    )
-    esquema = (Path(__file__).parent / "db" / "schema.sql").read_text(encoding="utf-8")
-    with conexao.cursor() as cursor:
-        cursor.execute(esquema)
-    conexao.commit()
-    return conexao
-
-
 def salvar_vaga(conexao, vaga, termo, aprovada, motivo):
     """Grava a vaga. Devolve True se ela é nova, False se já estava no banco."""
     sql = """
@@ -319,17 +290,6 @@ def listar_aprovadas_do_banco(conexao):
 # Saída no terminal
 # ---------------------------------------------------------------------------
 
-MODELOS = {"remote": "Remoto", "hybrid": "Híbrido", "on-site": "Presencial"}
-
-
-def data_curta(iso):
-    """Converte '2026-12-03T12:01:10Z' em '03/12/2026'."""
-    if not iso:
-        return "-"
-    ano, mes, dia = iso[:10].split("-")
-    return f"{dia}/{mes}/{ano}"
-
-
 def mostrar_vaga(numero, vaga, motivo):
     modelo = MODELOS.get(vaga.get("workplaceType"), vaga.get("workplaceType") or "?")
     local = "Brasil (remoto)" if vaga.get("workplaceType") == "remote" else f"{vaga.get('city')} - {vaga.get('state')}"
@@ -347,17 +307,13 @@ def mostrar_vaga(numero, vaga, motivo):
 # ---------------------------------------------------------------------------
 
 def main():
-    # Garante acentos corretos no terminal do Windows.
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
+    configurar_terminal()
 
     parser = argparse.ArgumentParser(description="Coletor de vagas de estágio do Gupy")
     parser.add_argument("--sem-banco", action="store_true", help="não usa o banco, só mostra no terminal")
     parser.add_argument("--mostrar-descartadas", action="store_true", help="lista as vagas de estágio descartadas e o motivo")
     parser.add_argument("--todas", action="store_true", help="só lista as vagas aprovadas que já estão no banco, sem buscar")
     args = parser.parse_args()
-
-    load_dotenv(Path(__file__).parent / ".env")
 
     print("Coletor de vagas do Gupy iniciado.")
 
@@ -369,7 +325,7 @@ def main():
         except Exception as erro:
             print(f"Não consegui conectar no banco: {erro}")
             print("Confira se o Docker está rodando (docker compose up -d) e se o arquivo .env existe.")
-            print("Para testar sem banco: python coletor_gupy.py --sem-banco")
+            print("Para testar sem banco: python -m app.coletores.gupy --sem-banco")
             sys.exit(1)
 
     if args.todas:
@@ -431,7 +387,7 @@ def main():
         mostrar_vaga(numero, vaga, motivo)
     if not novas_aprovadas:
         print("\nNenhuma vaga nova desde a última execução.")
-        print("As vagas encontradas antes continuam no banco. Para ver todas: python coletor_gupy.py --todas")
+        print("As vagas encontradas antes continuam no banco. Para ver todas: python -m app.coletores.gupy --todas")
 
     if args.mostrar_descartadas and descartadas:
         print("\n" + "-" * 70)

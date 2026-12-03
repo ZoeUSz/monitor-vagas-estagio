@@ -2,10 +2,10 @@
 Roda o monitor inteiro em sequência: coletor -> triagem -> alertas no Telegram.
 
 É este arquivo que o agendador (cron na Oracle Cloud) vai chamar, sem ninguém no terminal.
-Tudo o que os três scripts escrevem vai também para um arquivo de registro em logs/,
+Tudo o que os três passos escrevem vai também para um arquivo de registro em logs/,
 um arquivo por mês (ex.: logs/monitor-2026-12.log).
 
-Como rodar:
+Como rodar (a partir da pasta raiz do projeto):
     python monitor.py
 """
 
@@ -13,18 +13,16 @@ import os
 import subprocess
 import sys
 from datetime import datetime
-from pathlib import Path
 
-from dotenv import load_dotenv
+from app.config import PASTA_LOGS, RAIZ  # também carrega o .env
 
-PASTA = Path(__file__).resolve().parent
-PASTA_LOGS = PASTA / "logs"
 LIMITE_DE_TEMPO = 15 * 60  # segundos; se um passo travar, desiste dele depois de 15 minutos
 
+# (nome que aparece no registro, módulo que o Python roda com "python -m")
 PASSOS = [
-    ("Coletor do Gupy", "coletor_gupy.py"),
-    ("Triagem", "triagem.py"),
-    ("Alertas no Telegram", "alertas_telegram.py"),
+    ("Coletor do Gupy", "app.coletores.gupy"),
+    ("Triagem", "app.triagem.triagem"),
+    ("Alertas no Telegram", "app.alertas.telegram"),
 ]
 
 
@@ -39,11 +37,10 @@ def main():
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    load_dotenv(PASTA / ".env")
     PASTA_LOGS.mkdir(exist_ok=True)
     arquivo_log = PASTA_LOGS / f"monitor-{datetime.now():%Y-%m}.log"
 
-    # Os scripts filhos usam UTF-8 mesmo quando a saída vai para um arquivo.
+    # Os passos usam UTF-8 mesmo quando a saída vai para um arquivo.
     ambiente = dict(os.environ, PYTHONIOENCODING="utf-8")
 
     registrar(arquivo_log, "\n" + "#" * 70)
@@ -51,16 +48,16 @@ def main():
     registrar(arquivo_log, "#" * 70)
 
     falhas = []
-    for nome, script in PASSOS:
-        if script == "alertas_telegram.py" and not os.getenv("TELEGRAM_BOT_TOKEN"):
+    for nome, modulo in PASSOS:
+        if modulo == "app.alertas.telegram" and not os.getenv("TELEGRAM_BOT_TOKEN"):
             registrar(arquivo_log, f"\n>>> {nome}: pulado (TELEGRAM_BOT_TOKEN ainda vazio no .env)")
             continue
 
-        registrar(arquivo_log, f"\n>>> {nome} ({script})")
+        registrar(arquivo_log, f"\n>>> {nome} ({modulo})")
         try:
             resultado = subprocess.run(
-                [sys.executable, str(PASTA / script)],
-                cwd=PASTA,
+                [sys.executable, "-m", modulo],
+                cwd=RAIZ,  # roda sempre da raiz, para o "app" ser encontrado
                 env=ambiente,
                 capture_output=True,
                 text=True,

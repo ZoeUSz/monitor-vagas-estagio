@@ -1,23 +1,38 @@
 # Monitor de vagas de estágio (suporte técnico e cybersecurity)
 
-Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL (em Docker) sem repetir e mostra as novas no terminal.
+Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL (em Docker) sem repetir,
+dá uma nota de compatibilidade com o currículo e avisa as melhores no Telegram.
 
-## Arquivos
+## Estrutura
 
-- `docker-compose.yml`: sobe o PostgreSQL em Docker.
-- `.env.example`: modelo das configurações. Copie para `.env` e troque a senha.
-- `db/schema.sql`: cria a tabela `vagas`. A regra `UNIQUE (fonte, id_externo)` impede vaga duplicada.
-- `coletor_gupy.py`: o coletor do Gupy.
-- `triagem.py`: dá uma nota de 0 a 10 para cada vaga aprovada, com justificativa, e mostra o ranking.
-- `perfil.py`: as habilidades e os pesos que a triagem usa (sem dados pessoais).
-- `alertas_telegram.py`: avisa no Telegram as vagas novas com nota boa, uma vez só por vaga.
-- `monitor.py`: roda coletor, triagem e alertas em sequência e grava um registro em `logs/`. É o que o agendador chama.
-- `requirements.txt`: bibliotecas Python.
+```
+monitor-vagas-estagio/
+├── monitor.py              # roda tudo em sequência (é o que o agendador chama)
+├── app/
+│   ├── config.py           # acha a pasta do projeto e carrega o .env
+│   ├── banco.py            # conexão com o PostgreSQL
+│   ├── util.py             # funções pequenas usadas por todos
+│   ├── coletores/
+│   │   └── gupy.py         # busca vagas no Gupy e grava no banco
+│   ├── triagem/
+│   │   ├── triagem.py      # dá nota de 0 a 10 e justificativa
+│   │   └── perfil.py       # suas habilidades e pesos (sem dados pessoais)
+│   └── alertas/
+│       └── telegram.py     # avisa as vagas boas no Telegram
+├── db/
+│   └── schema.sql          # cria a tabela "vagas" (UNIQUE fonte + id impede duplicar)
+├── docker-compose.yml      # sobe o PostgreSQL
+├── requirements.txt        # bibliotecas Python
+├── .env.example            # modelo de configuração (o .env de verdade não vai pro GitHub)
+└── logs/                   # registros de execução (criado sozinho, fora do GitHub)
+```
+
+Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 
 ## Passo a passo (Windows, no VS Code)
 
 1. Instale o Docker Desktop e deixe ele aberto.
-2. Crie o arquivo de configuração e troque a senha dentro dele:
+2. Crie o arquivo de configuração e troque a senha **antes** de subir o banco:
    `copy .env.example .env`
 3. Suba o banco:
    `docker compose up -d`
@@ -25,27 +40,33 @@ Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL
    `python -m venv .venv`
    `.venv\Scripts\activate`
    `pip install -r requirements.txt`
-5. Rode o coletor:
-   `python coletor_gupy.py`
-   Na segunda vez, as vagas que já estão no banco não aparecem de novo.
-6. Rode a triagem para ver as vagas por nota:
-   `python triagem.py`
-   Depois de mudar o `perfil.py`, recalcule tudo com `python triagem.py --refazer`.
-   Para ver só as melhores: `python triagem.py --minimo 7`
-7. Configure o Telegram (veja abaixo) e rode tudo de uma vez:
+5. Rode tudo de uma vez:
    `python monitor.py`
+
+### Rodando cada parte separada
+
+| O que | Comando |
+|---|---|
+| Coletar vagas do Gupy | `python -m app.coletores.gupy` |
+| Coletar sem banco (teste) | `python -m app.coletores.gupy --sem-banco` |
+| Ver por que estágios foram descartados | `python -m app.coletores.gupy --mostrar-descartadas` |
+| Listar vagas aprovadas do banco | `python -m app.coletores.gupy --todas` |
+| Dar nota às vagas novas | `python -m app.triagem.triagem` |
+| Ver só as melhores | `python -m app.triagem.triagem --minimo 7` |
+| Recalcular notas depois de mudar o perfil | `python -m app.triagem.triagem --refazer` |
+| Ver o alerta sem enviar | `python -m app.alertas.telegram --sem-enviar` |
+| Enviar os alertas | `python -m app.alertas.telegram` |
+
+O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um arquivo consegue usar o outro.
 
 ## Telegram
 
 1. No Telegram, abra uma conversa com @BotFather, mande `/newbot`, escolha um nome e um usuário terminado em `bot`.
 2. Copie o token que ele devolve para `TELEGRAM_BOT_TOKEN` no `.env`. O token é um segredo: nunca coloque no código.
 3. Abra o seu bot novo e mande `/start`.
-4. Rode `python alertas_telegram.py --descobrir-chat-id` e copie o número para `TELEGRAM_CHAT_ID` no `.env`.
-5. Teste: `python alertas_telegram.py --teste`
+4. Rode `python -m app.alertas.telegram --descobrir-chat-id` e copie o número para `TELEGRAM_CHAT_ID` no `.env`.
+5. Teste: `python -m app.alertas.telegram --teste`
 6. A nota mínima para avisar fica em `NOTA_MINIMA_ALERTA` no `.env` (padrão 7).
-
-Para testar sem Docker: `python coletor_gupy.py --sem-banco`
-Para ver por que cada estágio foi descartado: `python coletor_gupy.py --mostrar-descartadas`
 
 ## Na Oracle Cloud (Linux)
 

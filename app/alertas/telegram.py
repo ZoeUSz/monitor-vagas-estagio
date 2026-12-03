@@ -7,11 +7,11 @@ O que ele faz, em ordem:
 2. Manda uma mensagem no Telegram para cada uma (da maior nota para a menor).
 3. Marca no banco que a vaga foi avisada, para nunca avisar a mesma vaga duas vezes.
 
-Como rodar (depois do coletor e da triagem):
-    python alertas_telegram.py                     -> envia os alertas
-    python alertas_telegram.py --sem-enviar        -> só mostra no terminal o que enviaria
-    python alertas_telegram.py --teste             -> manda uma mensagem de teste
-    python alertas_telegram.py --descobrir-chat-id -> mostra o seu chat_id
+Como rodar (depois do coletor e da triagem, a partir da pasta raiz do projeto):
+    python -m app.alertas.telegram                     -> envia os alertas
+    python -m app.alertas.telegram --sem-enviar        -> só mostra no terminal o que enviaria
+    python -m app.alertas.telegram --teste             -> manda uma mensagem de teste
+    python -m app.alertas.telegram --descobrir-chat-id -> mostra o seu chat_id
 
 O token do bot e o chat_id ficam no arquivo .env (que não vai para o GitHub).
 """
@@ -22,12 +22,12 @@ import os
 import sys
 import time
 from datetime import date, timezone
-from pathlib import Path
 
 import requests
-from dotenv import load_dotenv
 
-from coletor_gupy import MODELOS, conectar_banco, data_curta
+from app import config  # noqa: F401  (carrega o .env)
+from app.banco import conectar_ou_sair
+from app.util import MODELOS, configurar_terminal, data_curta
 
 URL_TELEGRAM = "https://api.telegram.org/bot{token}/{metodo}"
 PAUSA_ENTRE_MENSAGENS = 1.0  # segundos; o Telegram limita mensagens seguidas para o mesmo chat
@@ -158,8 +158,7 @@ def marcar_como_avisada(conexao, id_vaga):
 # ---------------------------------------------------------------------------
 
 def main():
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
+    configurar_terminal()
 
     parser = argparse.ArgumentParser(description="Envia no Telegram as vagas novas com nota boa")
     parser.add_argument("--sem-enviar", action="store_true", help="só mostra no terminal o que seria enviado")
@@ -167,7 +166,6 @@ def main():
     parser.add_argument("--descobrir-chat-id", action="store_true", help="mostra o chat_id de quem falou com o bot")
     args = parser.parse_args()
 
-    load_dotenv(Path(__file__).parent / ".env")
     token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
     nota_minima = float(os.getenv("NOTA_MINIMA_ALERTA") or 7)
@@ -183,7 +181,7 @@ def main():
             return
 
         if precisa_token and not chat_id:
-            print("Falta o TELEGRAM_CHAT_ID no .env. Rode: python alertas_telegram.py --descobrir-chat-id")
+            print("Falta o TELEGRAM_CHAT_ID no .env. Rode: python -m app.alertas.telegram --descobrir-chat-id")
             sys.exit(1)
 
         if args.teste:
@@ -195,12 +193,7 @@ def main():
         sys.exit(1)
 
     print("Alertas do Telegram iniciados.")
-    try:
-        conexao = conectar_banco()
-    except Exception as erro:
-        print(f"Não consegui conectar no banco: {erro}")
-        print("Confira se o Docker está rodando (docker compose up -d) e se o arquivo .env existe.")
-        sys.exit(1)
+    conexao = conectar_ou_sair()
 
     vagas = buscar_vagas_para_avisar(conexao, nota_minima)
     print(f"Vagas novas com nota {nota_minima} ou mais para avisar: {len(vagas)}")
