@@ -71,6 +71,7 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 | Ver os ids das vagas | `python -m app.curriculo.gerador --listar` |
 | Gerar currículo e carta de uma vaga | `python -m app.curriculo.gerador --vaga 15` |
 | Gerar só o currículo de uma área | `python -m app.curriculo.gerador --area suporte` |
+| Carta que serve para qualquer vaga da área | `python -m app.curriculo.gerador --generica suporte` |
 
 O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um arquivo consegue usar o outro.
 

@@ -17,6 +17,7 @@ Como rodar (a partir da pasta raiz do projeto):
     python -m app.curriculo.gerador --vaga 12           -> gera currículo e carta da vaga 12
     python -m app.curriculo.gerador --melhores          -> gera para as vagas com nota boa que ainda não têm arquivos
     python -m app.curriculo.gerador --area suporte      -> só o currículo de uma área, sem vaga (suporte ou cybersecurity)
+    python -m app.curriculo.gerador --generica suporte  -> carta que serve para qualquer vaga da área
 """
 
 import argparse
@@ -35,6 +36,7 @@ from app.util import configurar_terminal, normalizar
 ARQUIVO_DADOS = config.RAIZ / "dados" / "curriculo.json"
 PASTA_SAIDA = config.RAIZ / "saida"
 AREAS = ("suporte", "cybersecurity")
+NOMES_DAS_AREAS = {"suporte": "suporte técnico e infraestrutura de TI", "cybersecurity": "segurança da informação"}
 
 # Habilidades da triagem que não fazem sentido citar na carta.
 HABILIDADES_FORA_DA_CARTA = {"inglês"}
@@ -138,6 +140,7 @@ def limpar_titulo(titulo):
 
 
 def montar_carta(dados, area, vaga):
+    """Carta para uma vaga: cita o nome da vaga e as habilidades que ela pede, sem depender da empresa."""
     modelo = dados["carta"]
     empresa = limpar_empresa(vaga["empresa"])
     titulo = limpar_titulo(vaga["titulo"])
@@ -153,6 +156,8 @@ def montar_carta(dados, area, vaga):
     paragrafos.append(dados["versoes"][area]["carta_area"])
     if habilidades:
         paragrafos.append(modelo["habilidades"].format(habilidades=juntar_lista(habilidades)))
+    if modelo.get("projetos"):
+        paragrafos.append(modelo["projetos"])
 
     if vaga["modelo_trabalho"] == "remote":
         paragrafos.append(modelo["local_remoto"])
@@ -160,7 +165,27 @@ def montar_carta(dados, area, vaga):
         paragrafos.append(modelo["local_proximo"].format(cidade=vaga["cidade"]))
 
     paragrafos.append(modelo["fechamento"])
+    return finalizar_carta(dados, modelo["saudacao"].format(empresa=empresa, vaga=titulo), paragrafos)
 
+
+def montar_carta_generica(dados, area):
+    """Carta que serve para qualquer vaga da área (para colar no Indeed, LinkedIn, CIEE...)."""
+    modelo = dados["carta"]
+    paragrafos = [
+        modelo.get("abertura_generica", modelo["abertura"]).format(area=NOMES_DAS_AREAS[area], vaga="", empresa=""),
+        dados["versoes"][area]["carta_area"],
+    ]
+    if modelo.get("projetos"):
+        paragrafos.append(modelo["projetos"])
+    if modelo.get("local_generico"):
+        paragrafos.append(modelo["local_generico"])
+    paragrafos.append(modelo["fechamento"])
+    return finalizar_carta(dados, modelo["saudacao"].format(empresa="", vaga=""), paragrafos)
+
+
+def finalizar_carta(dados, saudacao, paragrafos):
+    """Põe cidade e data em cima, a saudação e a assinatura com contato embaixo."""
+    modelo = dados["carta"]
     hoje = date.today()
     meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
              "agosto", "setembro", "outubro", "novembro", "dezembro"]
@@ -169,7 +194,7 @@ def montar_carta(dados, area, vaga):
     blocos = [
         ("paragrafo", cidade_data),
         ("paragrafo", ""),
-        ("paragrafo", modelo["saudacao"].format(empresa=empresa, vaga=titulo)),
+        ("paragrafo", saudacao),
     ]
     blocos += [("paragrafo", p) for p in paragrafos]
     blocos += [
@@ -367,9 +392,19 @@ def main():
     grupo.add_argument("--vaga", type=int, help="id da vaga (veja com --listar)")
     grupo.add_argument("--melhores", action="store_true", help="gera para as vagas com nota boa ainda sem arquivos")
     grupo.add_argument("--area", choices=AREAS, help="gera só o currículo de uma área, sem vaga")
+    grupo.add_argument("--generica", choices=AREAS, help="gera uma carta que serve para qualquer vaga da área")
     args = parser.parse_args()
 
     dados = carregar_dados()
+
+    if args.generica:
+        PASTA_SAIDA.mkdir(exist_ok=True)
+        base = PASTA_SAIDA / f"Carta_{nome_de_arquivo(dados['nome'])}_generica_{args.generica}"
+        blocos = montar_carta_generica(dados, args.generica)
+        salvar_docx(blocos, base.with_suffix(".docx"))
+        salvar_pdf(blocos, base.with_suffix(".pdf"))
+        print(f"Carta genérica de {args.generica} salva em: {base}.docx e .pdf")
+        return
 
     if args.area:
         PASTA_SAIDA.mkdir(exist_ok=True)

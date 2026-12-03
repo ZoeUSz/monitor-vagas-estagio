@@ -41,12 +41,15 @@
     }
   },
   "carta": {
-    "saudacao": "Prezada equipe de recrutamento da {empresa},",
-    "abertura": "Tenho interesse na vaga “{vaga}” e gostaria de me apresentar.",
-    "habilidades": "Pela descrição, a vaga pede conhecimentos em {habilidades}, pontos em que já tenho prática.",
+    "saudacao": "Prezada equipe de recrutamento,",
+    "abertura": "Gostaria de me candidatar à vaga “{vaga}”. Sou estudante de [seu curso] e tenho disponibilidade para começar logo.",
+    "abertura_generica": "Gostaria de me apresentar para oportunidades de estágio em {area}. Sou estudante de [seu curso] e tenho disponibilidade para começar logo.",
+    "habilidades": "Tenho prática em {habilidades}, pontos que considero importantes para esta vaga.",
+    "projetos": "Conte aqui, em duas frases, um ou dois projetos seus que mostram prática na área.",
     "local_proximo": "Moro perto de {cidade}, o que facilita a rotina presencial.",
     "local_remoto": "Tenho estrutura para trabalhar de forma remota.",
-    "fechamento": "Agradeço a atenção e fico à disposição para uma conversa.",
+    "local_generico": "Moro em [sua cidade] e também posso trabalhar de forma remota.",
+    "fechamento": "Quero contribuir com a equipe e continuar aprendendo. Agradeço a atenção e fico à disposição para uma conversa.",
     "assinatura": "Atenciosamente,"
   }
 }
