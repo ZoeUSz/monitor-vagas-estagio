@@ -20,7 +20,8 @@ monitor-vagas-estagio/
 │   │   ├── triagem.py      # dá nota de 0 a 10 e justificativa
 │   │   └── perfil.py       # suas habilidades e pesos (sem dados pessoais)
 │   ├── alertas/
-│   │   └── telegram.py     # avisa as vagas boas no Telegram, com currículo e carta
+│   │   ├── telegram.py     # avisa as vagas boas no Telegram, com currículo e carta
+│   │   └── bot.py          # responde aos botões 👍/👎 e aos comandos (fica sempre ligado)
 │   └── curriculo/
 │       └── gerador.py      # currículo adaptado (suporte ou cyber) e carta, em Word e PDF
 ├── dados/
@@ -92,6 +93,22 @@ O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um a
 4. Rode `python -m app.alertas.telegram --descobrir-chat-id` e copie o número para `TELEGRAM_CHAT_ID` no `.env`.
 5. Teste: `python -m app.alertas.telegram --teste`
 6. A nota mínima para avisar fica em `NOTA_MINIMA_ALERTA` no `.env` (padrão 7).
+
+### Botões 👍 / 👎 e comandos
+
+Cada alerta vem com **👍 Me candidatei** e **👎 Sem interesse**. A decisão fica gravada no banco
+(colunas `decisao` e `decidida_em`). Vagas com 👎 somem do ranking da triagem e do `--todas`.
+Clicou errado? Use **↩️ Desfazer**.
+
+Comandos para mandar ao bot: `/pendentes` (vagas avisadas sem resposta, com os botões),
+`/candidatei` (suas candidaturas marcadas) e `/ajuda`.
+
+Quem responde aos cliques é o `app/alertas/bot.py`, que precisa ficar ligado o tempo todo:
+- No PC, para testar: `python -m app.alertas.bot` (Ctrl+C para parar)
+- No servidor: `sudo docker compose --profile bot up -d --build bot`
+
+Deixe ligado em um lugar só (PC **ou** servidor): o Telegram entrega cada clique para um programa apenas.
+Com o bot ligado, o `--descobrir-chat-id` não acha mensagens (o bot já leu todas).
 
 ## Alertas por e-mail
 

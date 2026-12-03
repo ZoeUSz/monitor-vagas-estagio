@@ -72,5 +72,30 @@ services:
       - ./dados:/app/dados:ro
       - ./saida:/app/saida
 
+  bot:
+    # Responde aos botões 👍/👎 dos alertas e aos comandos /pendentes e /candidatei.
+    # Fica ligado o tempo todo. Só sobe quando pedido pelo profile:
+    #   docker compose --profile bot up -d --build bot
+    # (Não ligue no PC e no servidor ao mesmo tempo: o Telegram só entrega os cliques para um.)
+    build: .
+    image: monitor-vagas:latest
+    profiles: ["bot"]
+    command: ["python", "-m", "app.alertas.bot"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      TZ: America/Sao_Paulo
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 96m
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"
+
 volumes:
   dados_postgres:
