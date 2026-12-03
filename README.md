@@ -14,7 +14,8 @@ monitor-vagas-estagio/
 │   ├── util.py             # funções pequenas usadas por todos
 │   ├── coletores/
 │   │   ├── gupy.py         # busca vagas no Gupy e grava no banco
-│   │   └── email_alertas.py # lê os e-mails de alerta (LinkedIn, Indeed, Catho...) por IMAP
+│   │   ├── email_alertas.py # lê os e-mails de alerta (LinkedIn, Indeed, Catho...) por IMAP
+│   │   └── jooble.py       # busca no Jooble pela API oficial (chave grátis)
 │   ├── triagem/
 │   │   ├── triagem.py      # dá nota de 0 a 10 e justificativa
 │   │   └── perfil.py       # suas habilidades e pesos (sem dados pessoais)
@@ -60,6 +61,8 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 | Listar vagas aprovadas do banco | `python -m app.coletores.gupy --todas` |
 | Ler os e-mails de alerta | `python -m app.coletores.email_alertas` |
 | Ver o que ele achou em cada e-mail, sem gravar | `python -m app.coletores.email_alertas --diagnostico` |
+| Buscar no Jooble | `python -m app.coletores.jooble` |
+| Ver o que o Jooble acha, sem gravar | `python -m app.coletores.jooble --diagnostico` |
 | Dar nota às vagas novas | `python -m app.triagem.triagem` |
 | Ver só as melhores | `python -m app.triagem.triagem --minimo 7` |
 | Recalcular notas depois de mudar o perfil | `python -m app.triagem.triagem --refazer` |
@@ -103,6 +106,18 @@ lê esses e-mails (somente leitura, sem marcar como lido).
 6. Quando chegarem os primeiros e-mails, rode `python -m app.coletores.email_alertas --diagnostico` para conferir a leitura.
 
 Vagas de e-mail vêm só com título, empresa e cidade. A triagem dá uma nota estimada e avisa para conferir os requisitos no link.
+
+## Jooble
+
+O Jooble junta vagas de vários sites e tem uma API oficial e gratuita.
+
+1. Abra https://br.jooble.org/api/about, preencha o cadastro e receba a chave.
+2. Coloque a chave em `JOOBLE_CHAVE` no `.env`. Ela é um segredo: nunca no código.
+3. Teste: `python -m app.coletores.jooble --diagnostico`
+
+A chave tem limite de uso, então o coletor faz só 4 buscas e roda no máximo uma vez a cada
+`JOOBLE_INTERVALO_HORAS` (padrão 20 h). Vagas que já vieram do Gupy (mesmo título e empresa)
+são gravadas como repetidas e não geram alerta de novo.
 
 ## Na Oracle Cloud (Linux)
 
