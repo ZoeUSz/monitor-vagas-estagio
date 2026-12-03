@@ -101,13 +101,19 @@ class LeitorDeLinks(HTMLParser):
             self._link_atual = dict(attrs).get("href") or ""
             self._texto_link = []
         elif tag in ("br", "p", "div", "tr", "td", "li"):
-            self.pedacos.append(("texto", " | "))
+            # Separador de "bloco". Vale também dentro de um link: alguns sites (Glassdoor)
+            # põem o cartão inteiro da vaga (empresa, título, local) dentro de um só link.
+            if self._link_atual is not None:
+                self._texto_link.append(" | ")
+            else:
+                self.pedacos.append(("texto", " | "))
 
     def handle_endtag(self, tag):
         if tag in ("style", "script"):
             self._ignorar = max(0, self._ignorar - 1)
         elif tag == "a" and self._link_atual is not None:
             texto = " ".join(" ".join(self._texto_link).split())
+            texto = re.sub(r"(\s*\|\s*)+", " | ", texto).strip(" |")
             self.pedacos.append(("link", self._link_atual, texto))
             self._link_atual = None
 
@@ -198,6 +204,35 @@ def descobrir_local(contexto):
     return "", "", ""  # o e-mail não disse o local
 
 
+PALAVRAS_DE_CARGO = re.compile(
+    r"estagi|intern|trainee|analista|tecnico|assistente|auxiliar|desenvolv|engenheir|suporte|"
+    r"seguranc|security|help ?desk|service ?desk|operador|especialista|developer|analyst|engineer|"
+    r"\bjr\b|junior|pleno|senior|\bti\b"
+)
+# Pedaços do cartão que não são título nem empresa: nota da empresa, "6 dia(s)", salário, botões.
+PEDACOS_DESCARTAVEIS = re.compile(
+    r"^(\d[.,]\d\s*★?|★|\d+\s*(dia|hora|semana)|novo|new|r\$|candidat|easy apply|ver mais|promovid)",
+)
+
+
+def separar_cartao(texto_link):
+    """
+    Quando o link traz o cartão inteiro ("Spread 3.8 ★ | TÉCNICO DE ATENDIMENTO | Trabalho remoto | 6 dia(s)"),
+    separa em (titulo, empresa, resto). Quando é só o título, devolve (texto, "", "").
+    """
+    partes = [p.strip() for p in texto_link.split("|")]
+    partes = [re.sub(r"\s*\d[.,]\d\s*★\s*$", "", p).strip() for p in partes]  # tira a nota "3.8 ★"
+    partes = [p for p in partes if p and not PEDACOS_DESCARTAVEIS.search(normalizar(p))]
+    if len(partes) <= 1:
+        return (partes[0] if partes else texto_link), "", ""
+    posicao_titulo = next((i for i, p in enumerate(partes) if PALAVRAS_DE_CARGO.search(normalizar(p))), 0)
+    titulo = partes[posicao_titulo]
+    antes = partes[:posicao_titulo]
+    depois = partes[posicao_titulo + 1:]
+    empresa = antes[-1] if antes else (depois.pop(0) if depois else "")
+    return titulo, empresa, " | ".join(depois)
+
+
 def vagas_do_email(mensagem, fonte):
     """Devolve a lista de vagas (dicionários no formato do Gupy) achadas num e-mail."""
     html, texto_puro = "", ""
@@ -229,10 +264,14 @@ def vagas_do_email(mensagem, fonte):
         if pedaco[0] != "link":
             continue
         href = desembrulhar_link(pedaco[1])
-        titulo = pedaco[2]
+        titulo, empresa, resto_cartao = separar_cartao(pedaco[2])
         if not parece_link_de_vaga(fonte, href, titulo) or len(titulo) < 5:
             continue
-        contexto = texto_depois(leitor.pedacos, posicao)
+        if empresa:
+            # O cartão já trouxe empresa e local; o texto de fora do link é de outra coisa.
+            contexto = " | ".join(p for p in (empresa, resto_cartao) if p)
+        else:
+            contexto = texto_depois(leitor.pedacos, posicao)
         id_vaga = id_da_vaga(fonte, href, titulo, contexto)
         if id_vaga in vagas:
             continue
@@ -347,7 +386,11 @@ def main():
     parser = argparse.ArgumentParser(description="Lê os e-mails de alerta de vagas e grava as vagas no banco")
     parser.add_argument("--dias", type=int, default=DIAS_PADRAO, help="quantos dias para trás olhar (padrão 7)")
     parser.add_argument("--diagnostico", action="store_true", help="mostra o que achou em cada e-mail, sem gravar")
+    parser.add_argument("--salvar-html", action="store_true",
+                        help="guarda os e-mails dos sites em logs/emails/ para ajustar a leitura")
     args = parser.parse_args()
+    if args.salvar_html:
+        args.diagnostico = True
 
     print("Coletor de alertas por e-mail iniciado.")
     mensagens = ler_emails(args.dias)
@@ -376,6 +419,14 @@ def main():
             if args.diagnostico:
                 print(f"\n[ignorado] {remetente} | {assunto}  (remetente não é de site de vagas conhecido)")
             continue
+
+        if args.salvar_html:
+            # Guarda o e-mail inteiro em logs/emails/ (fora do GitHub) para ajustar a leitura de cada site.
+            pasta = config.PASTA_LOGS / "emails"
+            pasta.mkdir(parents=True, exist_ok=True)
+            codigo = hashlib.sha1((mensagem.get("Message-ID") or assunto).encode("utf-8")).hexdigest()[:10]
+            nome = f"{fonte['fonte']}_{codigo}.eml"
+            (pasta / nome).write_bytes(mensagem.as_bytes())
 
         vagas = vagas_do_email(mensagem, fonte)
         total_vagas += len(vagas)
