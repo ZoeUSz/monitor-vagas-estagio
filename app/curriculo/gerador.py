@@ -184,18 +184,9 @@ def montar_carta_generica(dados, area):
 
 
 def finalizar_carta(dados, saudacao, paragrafos):
-    """Põe cidade e data em cima, a saudação e a assinatura com contato embaixo."""
+    """Põe a saudação em cima e a assinatura com contato embaixo (sem cidade e data, como em carta enviada por site)."""
     modelo = dados["carta"]
-    hoje = date.today()
-    meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
-             "agosto", "setembro", "outubro", "novembro", "dezembro"]
-    cidade_data = f"{dados.get('cidade', '').split(',')[0]}, {hoje.day} de {meses[hoje.month - 1]} de {hoje.year}"
-
-    blocos = [
-        ("paragrafo", cidade_data),
-        ("paragrafo", ""),
-        ("paragrafo", saudacao),
-    ]
+    blocos = [("paragrafo", saudacao)]
     blocos += [("paragrafo", p) for p in paragrafos]
     blocos += [
         ("paragrafo", ""),
