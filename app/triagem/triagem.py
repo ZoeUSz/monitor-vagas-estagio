@@ -212,6 +212,7 @@ def buscar_ranking(conexao, minimo):
         WHERE aprovada
           AND nota >= %s
           AND (prazo_inscricao IS NULL OR prazo_inscricao >= %s)
+          AND decisao IS DISTINCT FROM 'sem_interesse'   -- some do ranking quem você recusou (👎)
         ORDER BY nota DESC, prazo_inscricao ASC NULLS LAST
     """
     with conexao.cursor() as cursor:

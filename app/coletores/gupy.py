@@ -243,7 +243,7 @@ def listar_aprovadas_do_banco(conexao):
         SELECT titulo, empresa, modelo_trabalho, cidade, estado, publicada_em,
                prazo_inscricao, url, motivo
         FROM vagas
-        WHERE aprovada
+        WHERE aprovada AND decisao IS DISTINCT FROM 'sem_interesse'
         ORDER BY publicada_em DESC NULLS LAST
     """
     with conexao.cursor() as cursor:

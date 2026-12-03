@@ -7,6 +7,8 @@ O que ele faz, em ordem:
 2. Manda uma mensagem no Telegram para cada uma (da maior nota para a menor),
    e logo abaixo o currículo adaptado e a carta de apresentação (Word e PDF).
 3. Marca no banco que a vaga foi avisada, para nunca avisar a mesma vaga duas vezes.
+4. Cada alerta tem os botões 👍 Me candidatei e 👎 Sem interesse. Quem responde aos
+   cliques é o app/alertas/bot.py, que fica ligado o tempo todo.
 
 Como rodar (depois do coletor e da triagem, a partir da pasta raiz do projeto):
     python -m app.alertas.telegram                     -> envia os alertas
@@ -84,13 +86,36 @@ def chamar_telegram(token, metodo, dados=None, arquivos=None):
     raise RuntimeError("o Telegram não respondeu depois de várias tentativas")
 
 
-def enviar_mensagem(token, chat_id, texto):
-    chamar_telegram(token, "sendMessage", {
+def enviar_mensagem(token, chat_id, texto, botoes=None):
+    """Envia uma mensagem (com botões embaixo, se houver). Devolve a mensagem criada."""
+    dados = {
         "chat_id": chat_id,
         "text": texto,
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
-    })
+    }
+    if botoes:
+        dados["reply_markup"] = botoes
+    return chamar_telegram(token, "sendMessage", dados)
+
+
+# Decisões possíveis pelos botões. O "callback_data" é o que o Telegram devolve no clique.
+DECISOES = {
+    "candidatei": "👍 Me candidatei",
+    "sem_interesse": "👎 Sem interesse",
+}
+
+
+def teclado_decisao(id_vaga, decisao=None):
+    """Botões embaixo do alerta. Depois de decidir, mostra a decisão e um botão para desfazer."""
+    if decisao in DECISOES:
+        return {"inline_keyboard": [[
+            {"text": f"{DECISOES[decisao]} ✓", "callback_data": f"nada:{id_vaga}"},
+            {"text": "↩️ Desfazer", "callback_data": f"desfazer:{id_vaga}"},
+        ]]}
+    return {"inline_keyboard": [[
+        {"text": texto, "callback_data": f"{chave}:{id_vaga}"} for chave, texto in DECISOES.items()
+    ]]}
 
 
 def enviar_documentos(token, chat_id, caminhos, legenda):
@@ -192,9 +217,10 @@ def buscar_vagas_para_avisar(conexao, nota_minima):
         return cursor.fetchall()
 
 
-def marcar_como_avisada(conexao, id_vaga):
+def marcar_como_avisada(conexao, id_vaga, id_mensagem=None):
     with conexao.cursor() as cursor:
-        cursor.execute("UPDATE vagas SET notificada_em = now() WHERE id = %s", (id_vaga,))
+        cursor.execute("UPDATE vagas SET notificada_em = now(), mensagem_telegram = %s WHERE id = %s",
+                       (id_mensagem, id_vaga))
     conexao.commit()  # grava na hora: se cair no meio, as já enviadas não repetem
 
 
@@ -250,11 +276,11 @@ def main():
             print("\n" + "-" * 70 + "\n" + mensagem)
             continue
         try:
-            enviar_mensagem(token, chat_id, mensagem)
+            enviada = enviar_mensagem(token, chat_id, mensagem, teclado_decisao(vaga[0]))
         except RuntimeError as erro:
             print(f"Erro ao enviar '{vaga[3].strip()}': {erro}")
             break  # para aqui; as que faltaram serão enviadas na próxima execução
-        marcar_como_avisada(conexao, vaga[0])
+        marcar_como_avisada(conexao, vaga[0], enviada.get("message_id"))
         enviadas += 1
         time.sleep(PAUSA_ENTRE_MENSAGENS)
 

@@ -42,3 +42,9 @@ ALTER TABLE vagas ADD COLUMN IF NOT EXISTS notificada_em  TIMESTAMPTZ;
 
 -- Etapa 6: currículo adaptado. Guarda quando o currículo e a carta da vaga foram gerados.
 ALTER TABLE vagas ADD COLUMN IF NOT EXISTS documentos_em  TIMESTAMPTZ;
+
+-- Etapa 9: sua decisão sobre a vaga, pelos botões do Telegram.
+-- decisao: 'candidatei' (👍) ou 'sem_interesse' (👎). Vazio = ainda não decidiu.
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS decisao             TEXT;
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS decidida_em         TIMESTAMPTZ;
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS mensagem_telegram   BIGINT;  -- id da mensagem do alerta
