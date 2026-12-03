@@ -91,7 +91,7 @@ O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um a
 
 ## Alertas por e-mail
 
-Sites como LinkedIn, Indeed, Glassdoor, Catho, Vagas.com, InfoJobs, Nube, CIEE/Cia de Estágios e Cia de Talentos
+Sites como LinkedIn, Indeed, Glassdoor, Catho, Vagas.com, InfoJobs, Nube, Cia de Estágios e Cia de Talentos
 não são raspados. Você cria alertas de vaga neles, os alertas chegam num Gmail só para isso, e o coletor
 lê esses e-mails (somente leitura, sem marcar como lido).
 
