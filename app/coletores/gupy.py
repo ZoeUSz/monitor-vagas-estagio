@@ -28,6 +28,7 @@ import requests
 
 from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_banco
+from app.banco import salvar_vaga as banco_salvar_vaga
 from app.util import MODELOS, configurar_terminal, data_curta, normalizar
 
 # ---------------------------------------------------------------------------
@@ -230,33 +231,8 @@ def avaliar_vaga(vaga):
 # ---------------------------------------------------------------------------
 
 def salvar_vaga(conexao, vaga, termo, aprovada, motivo):
-    """Grava a vaga. Devolve True se ela é nova, False se já estava no banco."""
-    sql = """
-        INSERT INTO vagas (fonte, id_externo, titulo, empresa, tipo, modelo_trabalho,
-                           cidade, estado, url, descricao, publicada_em, prazo_inscricao,
-                           termo_busca, aprovada, motivo)
-        VALUES ('gupy', %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        ON CONFLICT (fonte, id_externo) DO NOTHING
-        RETURNING id
-    """
-    with conexao.cursor() as cursor:
-        cursor.execute(sql, (
-            str(vaga.get("id")),
-            vaga.get("name") or "",
-            vaga.get("careerPageName"),
-            vaga.get("type"),
-            vaga.get("workplaceType"),
-            vaga.get("city"),
-            vaga.get("state"),
-            vaga.get("jobUrl") or "",
-            vaga.get("description"),
-            vaga.get("publishedDate"),
-            vaga.get("applicationDeadline"),
-            termo,
-            aprovada,
-            motivo,
-        ))
-        return cursor.fetchone() is not None
+    """Grava a vaga do Gupy (a função de verdade fica em app/banco.py, usada por todos os coletores)."""
+    return banco_salvar_vaga(conexao, "gupy", vaga, termo, aprovada, motivo)
 
 
 def listar_aprovadas_do_banco(conexao):

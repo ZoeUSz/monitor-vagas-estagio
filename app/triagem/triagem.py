@@ -47,7 +47,13 @@ BONUS_FORMATURA_OK = 0.5
 PENALIDADE_FORMATURA = -2.5
 PENALIDADE_TEMPO_RESTANTE = -1.5
 
-NUMEROS_POR_EXTENSO = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4}
+# Vagas que chegam por e-mail costumam ter só título, empresa e cidade.
+# Sem descrição não dá para contar habilidades, então elas recebem estes pontos
+# no lugar (como se a vaga citasse algumas habilidades suas) e a justificativa avisa.
+TAMANHO_MINIMO_DESCRICAO = 300
+PONTOS_SEM_DESCRICAO = 2.5
+
+NUMEROS_POR_EXTENSO ={"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4}
 
 
 # ---------------------------------------------------------------------------
@@ -144,6 +150,9 @@ def triar_vaga(titulo, descricao, modelo, motivo_coletor):
     nota = NOTA_BASE
 
     pontos_hab, tem = pontuar_habilidades(texto)
+    sem_descricao = len(descricao_n) < TAMANHO_MINIMO_DESCRICAO
+    if sem_descricao:
+        pontos_hab = max(pontos_hab, PONTOS_SEM_DESCRICAO)
     nota += pontos_hab
 
     pontos_falta, falta = pontuar_faltando(texto)
@@ -161,7 +170,10 @@ def triar_vaga(titulo, descricao, modelo, motivo_coletor):
     nota = round(max(0.0, min(10.0, nota)), 1)
 
     partes = []
-    partes.append("Bate: " + (", ".join(tem) if tem else "nenhuma habilidade citada na descrição") + ".")
+    if sem_descricao:
+        partes.append("Nota estimada: a vaga veio sem descrição (só título), confira os requisitos no link.")
+    else:
+        partes.append("Bate: " + (", ".join(tem) if tem else "nenhuma habilidade citada na descrição") + ".")
     if falta:
         partes.append("Pede e você ainda não tem: " + ", ".join(falta) + ".")
     if texto_local:

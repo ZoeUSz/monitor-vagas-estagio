@@ -31,6 +31,41 @@ def conectar_banco():
     return conexao
 
 
+def salvar_vaga(conexao, fonte, vaga, termo, aprovada, motivo):
+    """
+    Grava uma vaga de qualquer fonte. Devolve True se ela é nova, False se já estava no banco.
+    "vaga" é um dicionário no formato do Gupy (name, careerPageName, city, jobUrl...),
+    que os outros coletores também usam para reaproveitar os mesmos filtros.
+    """
+    sql = """
+        INSERT INTO vagas (fonte, id_externo, titulo, empresa, tipo, modelo_trabalho,
+                           cidade, estado, url, descricao, publicada_em, prazo_inscricao,
+                           termo_busca, aprovada, motivo)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (fonte, id_externo) DO NOTHING
+        RETURNING id
+    """
+    with conexao.cursor() as cursor:
+        cursor.execute(sql, (
+            fonte,
+            str(vaga.get("id")),
+            vaga.get("name") or "",
+            vaga.get("careerPageName"),
+            vaga.get("type"),
+            vaga.get("workplaceType"),
+            vaga.get("city"),
+            vaga.get("state"),
+            vaga.get("jobUrl") or "",
+            vaga.get("description"),
+            vaga.get("publishedDate"),
+            vaga.get("applicationDeadline"),
+            termo,
+            aprovada,
+            motivo,
+        ))
+        return cursor.fetchone() is not None
+
+
 def conectar_ou_sair():
     """Conecta no banco; se não der, explica o problema e encerra o script."""
     import sys
