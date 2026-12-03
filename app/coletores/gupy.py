@@ -105,6 +105,8 @@ PALAVRAS_FORA_TI_TITULO = [
     "redes sociais", "comercial", "administrativ", "academic", "enfermagem", "farmacia",
     "marketing", r"\brh\b", "recursos humanos", "juridic", "financeir", "contab",
     "clinic", "vendas", "energia", "civil", "mecanic", "eletric",
+    "seguranca do trabalho", "seguranca patrimonial", "seguranca alimentar", "seguranca de alimentos",
+    r"\bsst\b", "vigilancia", "quimica",
 ]
 
 # Sinais de que a vaga exige já ser formado (não serve para estágio).
