@@ -17,14 +17,20 @@ monitor-vagas-estagio/
 │   ├── triagem/
 │   │   ├── triagem.py      # dá nota de 0 a 10 e justificativa
 │   │   └── perfil.py       # suas habilidades e pesos (sem dados pessoais)
-│   └── alertas/
-│       └── telegram.py     # avisa as vagas boas no Telegram
+│   ├── alertas/
+│   │   └── telegram.py     # avisa as vagas boas no Telegram, com currículo e carta
+│   └── curriculo/
+│       └── gerador.py      # currículo adaptado (suporte ou cyber) e carta, em Word e PDF
+├── dados/
+│   └── curriculo.example.json  # modelo dos seus dados (o curriculo.json real fica fora do GitHub)
 ├── db/
 │   └── schema.sql          # cria a tabela "vagas" (UNIQUE fonte + id impede duplicar)
-├── docker-compose.yml      # sobe o PostgreSQL
+├── Dockerfile              # imagem do monitor (usada no servidor)
+├── docker-compose.yml      # sobe o PostgreSQL (e roda o monitor em container)
 ├── requirements.txt        # bibliotecas Python
 ├── .env.example            # modelo de configuração (o .env de verdade não vai pro GitHub)
-└── logs/                   # registros de execução (criado sozinho, fora do GitHub)
+├── logs/                   # registros de execução (criado sozinho, fora do GitHub)
+└── saida/                  # currículos e cartas gerados (fora do GitHub)
 ```
 
 Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
@@ -55,9 +61,21 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 | Ver só as melhores | `python -m app.triagem.triagem --minimo 7` |
 | Recalcular notas depois de mudar o perfil | `python -m app.triagem.triagem --refazer` |
 | Ver o alerta sem enviar | `python -m app.alertas.telegram --sem-enviar` |
-| Enviar os alertas | `python -m app.alertas.telegram` |
+| Enviar os alertas (com currículo e carta) | `python -m app.alertas.telegram` |
+| Ver os ids das vagas | `python -m app.curriculo.gerador --listar` |
+| Gerar currículo e carta de uma vaga | `python -m app.curriculo.gerador --vaga 15` |
+| Gerar só o currículo de uma área | `python -m app.curriculo.gerador --area suporte` |
 
 O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um arquivo consegue usar o outro.
+
+## Currículo adaptado
+
+1. Copie `dados/curriculo.example.json` para `dados/curriculo.json` e preencha com os seus dados.
+   Esse arquivo tem telefone e e-mail, por isso fica fora do GitHub.
+2. Cada vaga boa recebe o currículo da área que a triagem marcou (suporte ou cybersecurity) e uma carta
+   com o nome da empresa, da vaga e as habilidades que a vaga pede e você tem.
+3. Os arquivos chegam no Telegram junto com o alerta e ficam salvos em `saida/`.
+   Sempre revise antes de enviar: nada é enviado para empresa nenhuma automaticamente.
 
 ## Telegram
 

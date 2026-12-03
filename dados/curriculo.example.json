@@ -1,0 +1,52 @@
+{
+  "nome": "Seu Nome Completo",
+  "titulo": "Estudante de Engenharia da Computação",
+  "cidade": "Sua Cidade, UF",
+  "telefone": "+55 (00) 00000-0000",
+  "email": "seu.email@exemplo.com",
+  "linkedin": "linkedin.com/in/seu-perfil",
+  "github": "github.com/seu-usuario",
+  "formacao": {
+    "curso": "Engenharia da Computação",
+    "instituicao": "Sua Faculdade",
+    "periodo": "2022 - 2027",
+    "situacao": "TCC apresentado. Falta apenas o estágio obrigatório (X horas) para a conclusão, prevista para o fim de 2027.",
+    "tcc": ""
+  },
+  "experiencia": [
+    "Descreva aqui uma experiência prática (projeto, servidor, trabalho voluntário)."
+  ],
+  "certificacoes": [
+    "Nome da certificação - Instituição (ano)"
+  ],
+  "idiomas": [
+    "Inglês: intermediário (B1)"
+  ],
+  "versoes": {
+    "suporte": {
+      "resumo": "Resumo com foco em suporte técnico.",
+      "habilidades": [
+        "Windows e Linux",
+        "Fundamentos de redes"
+      ],
+      "carta_area": "Parágrafo da carta falando da sua experiência em suporte."
+    },
+    "cybersecurity": {
+      "resumo": "Resumo com foco em segurança da informação.",
+      "habilidades": [
+        "Fundamentos de segurança",
+        "Linux"
+      ],
+      "carta_area": "Parágrafo da carta falando da sua experiência em segurança."
+    }
+  },
+  "carta": {
+    "saudacao": "Prezada equipe de recrutamento da {empresa},",
+    "abertura": "Tenho interesse na vaga “{vaga}” e gostaria de me apresentar.",
+    "habilidades": "Pela descrição, a vaga pede conhecimentos em {habilidades}, pontos em que já tenho prática.",
+    "local_proximo": "Moro perto de {cidade}, o que facilita a rotina presencial.",
+    "local_remoto": "Tenho estrutura para trabalhar de forma remota.",
+    "fechamento": "Agradeço a atenção e fico à disposição para uma conversa.",
+    "assinatura": "Atenciosamente,"
+  }
+}

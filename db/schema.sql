@@ -39,3 +39,6 @@ CREATE INDEX IF NOT EXISTS idx_vagas_nota        ON vagas (nota);
 
 -- Etapa 3: alertas no Telegram. Guarda quando a vaga foi avisada, para não avisar duas vezes.
 ALTER TABLE vagas ADD COLUMN IF NOT EXISTS notificada_em  TIMESTAMPTZ;
+
+-- Etapa 6: currículo adaptado. Guarda quando o currículo e a carta da vaga foram gerados.
+ALTER TABLE vagas ADD COLUMN IF NOT EXISTS documentos_em  TIMESTAMPTZ;

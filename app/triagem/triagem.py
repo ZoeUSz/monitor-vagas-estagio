@@ -105,8 +105,11 @@ def avaliar_formatura(texto):
         quantidade = achado.group(2)
         quantidade = int(quantidade) if quantidade.isdigit() else NUMEROS_POR_EXTENSO[quantidade]
         semestres = quantidade * 2 if achado.group(3).startswith("ano") else quantidade
-        if semestres >= 2:
-            return PENALIDADE_TEMPO_RESTANTE, f"a vaga pede que falte {quantidade} {achado.group(3)} para formar, e você está no último semestre"
+        if semestres > perfil.SEMESTRES_RESTANTES:
+            return PENALIDADE_TEMPO_RESTANTE, (
+                f"a vaga pede que falte {quantidade} {achado.group(3)} para formar, "
+                f"e você se forma no fim de {perfil.ANO_FORMATURA}"
+            )
 
     return 0.0, ""
 

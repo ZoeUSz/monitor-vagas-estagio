@@ -14,8 +14,13 @@ Como funciona:
   "python -m app.triagem.triagem --refazer" para recalcular as vagas antigas.
 """
 
-# Ano em que você termina a faculdade. Vagas que pedem formatura depois disso perdem pontos.
+# Ano em que você termina a faculdade (fim de 2027, depois das 200 horas de estágio obrigatório).
+# Vagas que pedem formatura depois disso perdem pontos.
 ANO_FORMATURA = 2027
+
+# Quantos semestres ainda faltam até a formatura (2027 inteiro = 2).
+# Vagas que pedem que falte MAIS do que isso perdem pontos; "falte 1 ano" ainda serve.
+SEMESTRES_RESTANTES = 2
 
 # ---------------------------------------------------------------------------
 # O que você TEM (soma pontos quando a vaga pede)

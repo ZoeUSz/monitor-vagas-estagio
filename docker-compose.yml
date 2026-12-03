@@ -68,6 +68,9 @@ services:
     volumes:
       # Os registros ficam na pasta logs/ do projeto, fora do container.
       - ./logs:/app/logs
+      # Seus dados do currículo (só leitura) e os currículos/cartas gerados.
+      - ./dados:/app/dados:ro
+      - ./saida:/app/saida
 
 volumes:
   dados_postgres:
