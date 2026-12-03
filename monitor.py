@@ -15,6 +15,7 @@ import sys
 from datetime import datetime
 
 from app.config import PASTA_LOGS, RAIZ  # também carrega o .env
+from app.status import AGENTE_DO_MODULO, marcar  # mostra no escritório 2D quem está trabalhando
 
 LIMITE_DE_TEMPO = 15 * 60  # segundos; se um passo travar, desiste dele depois de 15 minutos
 
@@ -62,6 +63,8 @@ def main():
             continue
 
         registrar(arquivo_log, f"\n>>> {nome} ({modulo})")
+        agente = AGENTE_DO_MODULO.get(modulo)
+        marcar(agente, "trabalhando", f"{nome}...")
         try:
             resultado = subprocess.run(
                 [sys.executable, "-m", modulo],
@@ -76,13 +79,19 @@ def main():
         except subprocess.TimeoutExpired:
             registrar(arquivo_log, f"!!! {nome} passou de {LIMITE_DE_TEMPO // 60} minutos e foi interrompido.")
             falhas.append(nome)
+            marcar(agente, "erro", "demorou demais e foi interrompido")
             continue
 
         saida = (resultado.stdout or "") + (resultado.stderr or "")
         registrar(arquivo_log, saida.rstrip())
+        linhas = [l.strip() for l in (resultado.stdout or "").splitlines() if l.strip()]
+        resumo = linhas[-1] if linhas else "terminou"
         if resultado.returncode != 0:
             registrar(arquivo_log, f"!!! {nome} terminou com erro (código {resultado.returncode}).")
             falhas.append(nome)
+            marcar(agente, "erro", resumo)
+        else:
+            marcar(agente, "parado", resumo)
 
     registrar(arquivo_log, f"\n# Fim em {datetime.now():%d/%m/%Y %H:%M:%S}. "
                            + ("Tudo certo." if not falhas else "Com erro em: " + ", ".join(falhas)))

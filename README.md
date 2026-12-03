@@ -22,6 +22,10 @@ monitor-vagas-estagio/
 │   ├── alertas/
 │   │   ├── telegram.py     # avisa as vagas boas no Telegram, com currículo e carta
 │   │   └── bot.py          # responde aos botões 👍/👎 e aos comandos (fica sempre ligado)
+│   ├── painel/
+│   │   ├── servidor.py     # servidor web pequeno do escritório 2D
+│   │   └── index.html      # a página com as salas e os bonecos
+│   ├── status.py           # cada agente grava aqui se está trabalhando ou parado
 │   └── curriculo/
 │       └── gerador.py      # currículo adaptado (suporte ou cyber) e carta, em Word e PDF
 ├── dados/
@@ -136,6 +140,19 @@ O Jooble junta vagas de vários sites e tem uma API oficial e gratuita.
 A chave tem limite de uso, então o coletor faz só 4 buscas e roda no máximo uma vez a cada
 `JOOBLE_INTERVALO_HORAS` (padrão 20 h). Vagas que já vieram do Gupy (mesmo título e empresa)
 são gravadas como repetidas e não geram alerta de novo.
+
+## Escritório 2D dos agentes
+
+Uma página onde cada parte do monitor é um bonequinho. Quem está trabalhando vai para a sua sala e
+senta no computador; quem está parado passeia na área de descanso; quem deu erro fica com um balão vermelho.
+Embaixo aparecem os números e as últimas vagas boas.
+
+- No PC: `python -m app.painel.servidor` e abra http://127.0.0.1:8080 (ou http://127.0.0.1:8080/?demo=1 para ver os bonecos trabalhando com dados de mentira).
+- No servidor: `sudo docker compose --profile painel up -d --build painel`. A porta fica presa em 127.0.0.1,
+  então ninguém de fora acessa. Para ver do PC, abra um túnel SSH (deixe a janela aberta):
+  `ssh -i <sua_chave> -L 8081:127.0.0.1:8080 ubuntu@<ip_do_servidor>` e abra http://127.0.0.1:8081
+
+Cada passo do `monitor.py`, o gerador de currículo e o bot gravam o que estão fazendo na tabela `agentes_status`.
 
 ## Na Oracle Cloud (Linux)
 
