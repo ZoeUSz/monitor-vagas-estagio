@@ -4,7 +4,8 @@ Alertas no Telegram (versão 1).
 O que ele faz, em ordem:
 1. Pega no banco as vagas aprovadas, com nota boa (NOTA_MINIMA_ALERTA no .env),
    inscrição ainda aberta e que ainda NÃO foram avisadas.
-2. Manda uma mensagem no Telegram para cada uma (da maior nota para a menor).
+2. Manda uma mensagem no Telegram para cada uma (da maior nota para a menor),
+   e logo abaixo o currículo adaptado e a carta de apresentação (Word e PDF).
 3. Marca no banco que a vaga foi avisada, para nunca avisar a mesma vaga duas vezes.
 
 Como rodar (depois do coletor e da triagem, a partir da pasta raiz do projeto):
@@ -18,6 +19,7 @@ O token do bot e o chat_id ficam no arquivo .env (que não vai para o GitHub).
 
 import argparse
 import html
+import json
 import os
 import sys
 import time
@@ -38,18 +40,30 @@ TENTATIVAS = 3
 # Telegram
 # ---------------------------------------------------------------------------
 
-def chamar_telegram(token, metodo, dados=None):
-    """Chama a API do Telegram e devolve o campo 'result'. Tenta de novo se o Telegram pedir para esperar."""
+def chamar_telegram(token, metodo, dados=None, arquivos=None):
+    """
+    Chama a API do Telegram e devolve o campo 'result'. Tenta de novo se o Telegram pedir para esperar.
+    "arquivos" é um dicionário {nome_do_campo: caminho} para enviar documentos.
+    """
     url = URL_TELEGRAM.format(token=token, metodo=metodo)
     for tentativa in range(1, TENTATIVAS + 1):
+        abertos = {}
         try:
-            resposta = requests.post(url, json=dados or {}, timeout=30)
+            if arquivos:
+                # Com arquivos o envio é em "multipart"; os arquivos são reabertos a cada tentativa.
+                abertos = {campo: (caminho.name, open(caminho, "rb")) for campo, caminho in arquivos.items()}
+                resposta = requests.post(url, data=dados or {}, files=abertos, timeout=120)
+            else:
+                resposta = requests.post(url, json=dados or {}, timeout=30)
             corpo = resposta.json()
         except (requests.RequestException, ValueError) as erro:
             if tentativa == TENTATIVAS:
                 raise RuntimeError(f"falha de conexão com o Telegram: {erro}")
             time.sleep(5 * tentativa)
             continue
+        finally:
+            for _, arquivo in abertos.values():
+                arquivo.close()
 
         if corpo.get("ok"):
             return corpo["result"]
@@ -77,6 +91,37 @@ def enviar_mensagem(token, chat_id, texto):
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
     })
+
+
+def enviar_documentos(token, chat_id, caminhos, legenda):
+    """Envia vários arquivos agrupados numa mensagem só (o Telegram aceita de 2 a 10 por grupo)."""
+    midias = []
+    arquivos = {}
+    for numero, caminho in enumerate(caminhos):
+        campo = f"arquivo{numero}"
+        arquivos[campo] = caminho
+        midias.append({"type": "document", "media": f"attach://{campo}"})
+    # A legenda vai no último arquivo, que é o que aparece embaixo do grupo.
+    midias[-1]["caption"] = legenda
+    chamar_telegram(token, "sendMediaGroup", {"chat_id": chat_id, "media": json.dumps(midias)}, arquivos)
+
+
+def preparar_documentos(conexao, id_vaga):
+    """
+    Gera currículo e carta da vaga. Devolve a lista de arquivos, ou [] se não der
+    (por exemplo, se o dados/curriculo.json não existir). Nunca derruba o alerta.
+    """
+    from app.curriculo import gerador
+
+    if not gerador.ARQUIVO_DADOS.exists():
+        print("  [aviso] sem dados/curriculo.json: alerta vai sem currículo e carta.")
+        return []
+    try:
+        dados = gerador.carregar_dados()
+        return gerador.gerar_para_vaga(conexao, dados, id_vaga)
+    except Exception as erro:
+        print(f"  [aviso] não consegui gerar currículo e carta: {erro}")
+        return []
 
 
 def descobrir_chat_id(token):
@@ -212,6 +257,17 @@ def main():
         marcar_como_avisada(conexao, vaga[0])
         enviadas += 1
         time.sleep(PAUSA_ENTRE_MENSAGENS)
+
+        # Currículo e carta da vaga, logo abaixo do alerta. Se falhar, o alerta já foi.
+        arquivos = preparar_documentos(conexao, vaga[0])
+        if arquivos:
+            try:
+                enviar_documentos(token, chat_id, arquivos,
+                                  "📎 Currículo e carta para revisar. PDF para anexar, .docx para editar.")
+                print(f"  Currículo e carta enviados ({len(arquivos)} arquivos).")
+            except RuntimeError as erro:
+                print(f"  [aviso] não consegui enviar os arquivos: {erro}")
+            time.sleep(PAUSA_ENTRE_MENSAGENS)
 
     conexao.close()
 

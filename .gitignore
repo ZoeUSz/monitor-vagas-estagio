@@ -23,3 +23,7 @@ Thumbs.db
 
 # Registros de execução
 logs/
+
+# Dados pessoais do currículo e arquivos gerados (currículos e cartas)
+dados/curriculo.json
+saida/
