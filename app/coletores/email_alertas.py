@@ -337,7 +337,7 @@ def consertar_vagas_antigas(conexao):
     with conexao.cursor() as cursor:
         cursor.execute("""
             SELECT id, url, empresa FROM vagas
-            WHERE fonte NOT IN ('gupy', 'jooble')
+            WHERE fonte NOT IN ('gupy', 'jooble', 'manual')
               AND (url ~* '[?&](next|url|redirect|apitoken|iauid)=' OR empresa IS NULL OR empresa = '')
         """)
         mudaram = 0

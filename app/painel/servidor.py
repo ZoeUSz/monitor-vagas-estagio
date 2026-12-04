@@ -109,7 +109,7 @@ def montar_estado():
     salas = consultar("""
         SELECT count(*) FILTER (WHERE coletada_em >= current_date AND fonte = 'gupy')            AS gupy,
                count(*) FILTER (WHERE coletada_em >= current_date
-                                AND fonte NOT IN ('gupy', 'jooble'))                            AS email,
+                                AND fonte NOT IN ('gupy', 'jooble', 'manual'))                            AS email,
                count(*) FILTER (WHERE coletada_em >= current_date AND fonte = 'jooble')          AS jooble,
                count(*) FILTER (WHERE triada_em >= current_date)                                 AS triagem,
                count(*) FILTER (WHERE notificada_em >= current_date)                             AS telegram,

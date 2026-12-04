@@ -71,6 +71,9 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 | Dar nota às vagas novas | `python -m app.triagem.triagem` |
 | Ver só as melhores | `python -m app.triagem.triagem --minimo 7` |
 | Recalcular notas depois de mudar o perfil | `python -m app.triagem.triagem --refazer` |
+| Conferir a triagem com vagas de exemplo | `python -m app.triagem.exemplos` |
+| Registrar vaga indicada (amigo, celular...) | `python -m app.coletores.manual dados/vagas_indicadas/arquivo.txt` |
+| Ver a nota da vaga indicada, sem gravar | `python -m app.coletores.manual --teste dados/vagas_indicadas/arquivo.txt` |
 | Ver o alerta sem enviar | `python -m app.alertas.telegram --sem-enviar` |
 | Enviar os alertas (com currículo e carta) | `python -m app.alertas.telegram` |
 | Ver os ids das vagas | `python -m app.curriculo.gerador --listar` |

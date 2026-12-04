@@ -1,0 +1,27 @@
+titulo: Intern, IT Site Support
+empresa: Danfoss
+link: https://br.indeed.com/viewjob?jk=9459534dec5d03a0
+cidade: Guaratinguetá
+estado: SP
+modelo: on-site
+indicada_por: amigo (link do Indeed)
+---
+The Impact You'll Make
+As an Information Technology Intern, you'll gain hands-on experience supporting the technology that keeps our employees connected and productive in a global working environment.
+Based in Guaratinguetá, you'll work closely with the IT team to support Microsoft Windows devices, applications, mobile technology, and network infrastructure. You'll also have opportunities to contribute to IT projects and learn how technology services operate within a global organization.
+What You'll Be Doing
+- Support employees with IT requests and tickets, helping resolve day-to-day technology issues efficiently.
+- Troubleshoot Microsoft Windows and Office applications, enabling users to stay productive.
+- Assist with mobile devices and network-related support, contributing to reliable IT services.
+- Gather and organize IT data and indicators, helping the team monitor performance and identify opportunities for improvement.
+- Contribute to IT projects and documentation, gaining practical experience while supporting continuous improvement.
+What We're Looking For
+- Currently pursuing higher education in Computer Science, Computer Engineering, Information Systems, Networking, or a related IT field.
+- Availability to complete the internship on-site in Guaratinguetá, São Paulo.
+- Working knowledge of Microsoft Windows and Microsoft Office applications.
+- Advanced English skills to communicate and collaborate in a global environment.
+- Good communication, analytical, and problem-solving skills, with a proactive approach to learning.
+What You'll Get from Us
+You'll gain practical IT experience in a global organization, working with real technical support needs, systems, and projects while developing your professional skills.
+You'll have opportunities to learn from experienced colleagues, collaborate with people across the organization, and strengthen your knowledge of IT support, infrastructure, Microsoft technologies, and service management.
+As an intern, you'll also have access to benefits such as an internship scholarship (bolsa-auxílio), along with other benefits available under the local internship program.

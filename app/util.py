@@ -51,6 +51,7 @@ NOMES_DAS_FONTES = {
     "jobbol": "e-mail do Jobbol",
     "ciee": "e-mail do CIEE",
     "ciadetalentos": "e-mail da Cia de Talentos",
+    "manual": "indicação (manual)",
 }
 
 
