@@ -38,9 +38,12 @@ AJUSTE_CIDADE_LONGE = -0.5
 # Ajustes pelo título.
 BONUS_TITULO_DA_AREA = 1.0
 PALAVRAS_TITULO_DA_AREA = [
-    r"\bti\b", r"suporte", r"help ?desk", r"service ?desk", r"infraestrutura",
-    r"seguranca", r"cyber", r"\bsoc\b", r"redes", r"tecnologia",
+    r"suporte", r"help ?desk", r"service ?desk", r"infraestrutura",
+    r"seguranca", r"cyber", r"\bsoc\b", r"redes", r"\bsupport\b", r"security",
 ]
+# Título genérico: ganha o bônus só se a descrição não for de uma área fora do seu foco
+# (ex.: "Estagiário de Tecnologia da Informação" que na verdade é vaga de IA).
+PALAVRAS_TITULO_GENERICO = [r"\bti\b", r"\bt\.i\.?", r"tecnologia", r"\bit\b", r"informatica"]
 
 # Ajustes pela data de formatura pedida na vaga.
 BONUS_FORMATURA_OK = 0.5
@@ -84,6 +87,23 @@ def pontuar_faltando(texto):
             pontos += item["peso"]
             nomes.append(item["nome"])
     return pontos, nomes
+
+
+def pontuar_fora_do_foco(texto):
+    """
+    Tira pontos quando a descrição é de uma área que você não quer (IA, dev, dados, ERP).
+    Devolve (pontos, nomes, tira_bonus_titulo).
+    """
+    pontos = 0.0
+    nomes = []
+    tira_bonus = False
+    for item in perfil.FORA_DO_FOCO:
+        achados = sum(1 for p in item["padroes"] if re.search(p, texto))
+        if achados >= item["minimo"]:
+            pontos += item["peso"]
+            nomes.append(item["nome"])
+            tira_bonus = tira_bonus or item["tira_bonus_titulo"]
+    return pontos, nomes, tira_bonus
 
 
 def avaliar_formatura(texto):
@@ -158,7 +178,10 @@ def triar_vaga(titulo, descricao, modelo, motivo_coletor):
     pontos_falta, falta = pontuar_faltando(texto)
     nota += pontos_falta
 
-    if achou(PALAVRAS_TITULO_DA_AREA, titulo_n):
+    pontos_fora, fora, tira_bonus = pontuar_fora_do_foco(texto)
+    nota += pontos_fora
+
+    if achou(PALAVRAS_TITULO_DA_AREA, titulo_n) or (achou(PALAVRAS_TITULO_GENERICO, titulo_n) and not tira_bonus):
         nota += BONUS_TITULO_DA_AREA
 
     pontos_local, texto_local = avaliar_local(modelo, motivo_coletor)
@@ -176,6 +199,8 @@ def triar_vaga(titulo, descricao, modelo, motivo_coletor):
         partes.append("Bate: " + (", ".join(tem) if tem else "nenhuma habilidade citada na descrição") + ".")
     if falta:
         partes.append("Pede e você ainda não tem: " + ", ".join(falta) + ".")
+    if fora:
+        partes.append("Fora do seu foco: " + ", ".join(fora) + ".")
     if texto_local:
         partes.append("Local: " + texto_local + ".")
     if aviso_formatura:

@@ -1,0 +1,37 @@
+titulo: Estagiário de Tecnologia da Informação
+empresa: Meet Recrutamento e Seleção
+modelo: on-site
+motivo: 
+esperado: 0-4.5
+---
+VAGA – ESTAGIÁRIO(A) DE INTELIGÊNCIA ARTIFICIAL (IA)
+Local: Jardim Aquarius – São José dos Campos/SP
+Modalidade: Presencial. Regime de contratação: Estágio. Horário: Segunda a Sexta-feira, 13h às 18h.
+Bolsa-estágio de R$ 1.600,00 mensais; Auxílio-transporte.
+SOBRE A OPORTUNIDADE
+Escritório de Advocacia busca estudante curioso(a), proativo(a), organizado(a) e com interesse em tecnologia e Inteligência Artificial para atuar no desenvolvimento e na aplicação de soluções de IA que contribuam para a otimização de processos e a melhoria da produtividade.
+O profissional terá a oportunidade de trabalhar com ferramentas de Inteligência Artificial, automação de tarefas e criação de soluções digitais, apoiando a equipe na implementação de novas tecnologias e na modernização das rotinas da empresa.
+PRINCIPAIS ATIVIDADES
+- Utilizar ferramentas de Inteligência Artificial para otimizar tarefas e processos internos;
+- Criar e aprimorar prompts para ferramentas como ChatGPT, Gemini e outras plataformas de IA;
+- Apoiar a implementação de automações para atividades administrativas e operacionais;
+- Pesquisar novas ferramentas e tendências de Inteligência Artificial;
+- Auxiliar na criação de assistentes virtuais e soluções automatizadas;
+- Organizar informações e estruturar processos utilizando ferramentas digitais;
+- Realizar testes e acompanhar o funcionamento das soluções implementadas;
+- Identificar oportunidades de melhoria e propor soluções tecnológicas para aumentar a produtividade da equipe.
+REQUISITOS
+- Estar cursando Tecnologia da Informação, Ciência da Computação, Sistemas de Informação, Engenharia de Software, Análise e Desenvolvimento de Sistemas ou áreas relacionadas;
+- Conhecimento básico ou interesse prático em ferramentas de Inteligência Artificial;
+- Familiaridade com ChatGPT, Gemini ou plataformas semelhantes;
+- Facilidade com tecnologia, ferramentas digitais e aprendizado de novos sistemas;
+- Raciocínio lógico, organização e capacidade de resolução de problemas;
+- Disponibilidade para atuação presencial em São José dos Campos/SP.
+DIFERENCIAIS
+- Conhecimento em ferramentas de automação, como n8n, Make ou Zapier;
+- Noções de programação, especialmente Python ou JavaScript;
+- Experiência com criação de prompts e agentes de Inteligência Artificial;
+- Conhecimento em integração de sistemas e APIs;
+- Participação em projetos acadêmicos ou pessoais envolvendo IA e automação;
+- Portfólio de projetos ou automações desenvolvidas.
+Escolaridade Mínima: Ensino Superior

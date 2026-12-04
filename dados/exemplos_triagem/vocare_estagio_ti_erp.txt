@@ -1,0 +1,24 @@
+titulo: Estágio em TI
+empresa: VOCARE
+modelo: on-site
+motivo: 
+esperado: 4-6.5
+---
+Buscamos uma pessoa estagiária para apoiar a gestão e a utilização do sistema integrado da empresa, contribuindo para a organização e a confiabilidade das informações, a melhoria dos processos e a elaboração de relatórios para os gestores.
+- Apoiar os colaboradores na utilização do sistema de gestão e compreender sua integração com os diferentes setores.
+- Auxiliar no cadastro e na atualização de produtos, insumos, fornecedores, preços, fichas técnicas e outras informações.
+- Conferir dados e identificar registros incompletos ou inconsistentes.
+- Acompanhar o funcionamento do sistema e encaminhar falhas ao responsável técnico ou fornecedor.
+- Apoiar a padronização de procedimentos e propor melhorias para reduzir erros e aumentar a produtividade.
+- Extrair e organizar relatórios de vendas, estoque, compras, produção e financeiro.
+Apoiar análises de indicadores e desenvolver controles em planilhas.
+Perfil desejado: Pessoa curiosa, analítica, organizada e proativa, com facilidade para aprender novas ferramentas, identificar problemas e interagir com diferentes setores.
+Requisitos:
+- Estar cursando Sistemas de Informação, Análise e Desenvolvimento de Sistemas, Administração, Gestão de TI ou áreas correlatas.
+- Excel intermediário, facilidade com sistemas informatizados e raciocínio lógico.
+- Organização, atenção aos detalhes, boa comunicação e interesse em aprender.
+Diferenciais:
+- Familiaridade com ERP, Power BI, dashboards e indicadores de gestão.
+- Conhecimentos básicos de estoque, custos e processos comerciais.
+- Preferencialmente, estar a partir do 3º semestre de Sistemas de Informação.
+Benefícios: VT; Refeição no local; 1 Hora de almoço
