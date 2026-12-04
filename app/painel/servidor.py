@@ -32,6 +32,7 @@ from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_banco
 from app.alertas.telegram import DECISOES, chamar_telegram, teclado_decisao
 from app.status import AGENTES, evento
+from app.util import nome_da_origem
 
 PASTA = Path(__file__).resolve().parent
 PAGINA = PASTA / "index.html"
@@ -120,12 +121,16 @@ def montar_estado():
 
     # A vaga avisada mais recente que ainda espera 👍/👎 (aparece no balão do Mensageiro).
     pendente = consultar("""
-        SELECT id, titulo, empresa, nota, url FROM vagas
+        SELECT id, titulo, empresa, nota, url, fonte FROM vagas
         WHERE notificada_em IS NOT NULL AND decisao IS NULL
           AND (prazo_inscricao IS NULL OR prazo_inscricao >= current_date)
         ORDER BY notificada_em DESC, nota DESC
         LIMIT 1
     """)
+
+    # Nome bonito da origem de cada vaga (ex.: 'indeed' -> 'e-mail do Indeed').
+    for vaga in ultimas + pendente:
+        vaga["origem"] = nome_da_origem(vaga.get("fonte"))
 
     eventos = consultar("SELECT id, agente, texto, criado_em FROM eventos ORDER BY id DESC LIMIT 12")
 

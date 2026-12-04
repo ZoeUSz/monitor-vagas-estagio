@@ -33,7 +33,7 @@ from app import config  # noqa: F401  (carrega o .env)
 from app.alertas.telegram import DECISOES, URL_TELEGRAM, chamar_telegram, enviar_mensagem, teclado_decisao
 from app.banco import conectar_banco
 from app.status import evento, marcar
-from app.util import configurar_terminal
+from app.util import configurar_terminal, nome_da_origem
 
 ESPERA_POR_NOVIDADE = 50   # segundos que cada pergunta ao Telegram fica esperando
 MAXIMO_PENDENTES = 15      # quantas vagas o /pendentes mostra de uma vez
@@ -147,7 +147,7 @@ def tratar_clique(token, chat_id, banco, clique):
 
 def comando_pendentes(token, chat_id, banco):
     sql = """
-        SELECT id, nota, titulo, empresa, url FROM vagas
+        SELECT id, nota, titulo, empresa, url, fonte FROM vagas
         WHERE notificada_em IS NOT NULL AND decisao IS NULL
           AND (prazo_inscricao IS NULL OR prazo_inscricao >= %s)
         ORDER BY nota DESC NULLS LAST, notificada_em
@@ -159,8 +159,9 @@ def comando_pendentes(token, chat_id, banco):
         return
     enviar_mensagem(token, chat_id, f"📋 <b>{len(vagas)} vaga(s) esperando sua resposta:</b>")
     e = html.escape
-    for id_vaga, nota, titulo, empresa, url in vagas:
-        texto = (f"🎯 Nota {nota} · <b>{e(titulo.strip())}</b>\n🏢 {e(empresa or '-')}\n"
+    for id_vaga, nota, titulo, empresa, url, fonte in vagas:
+        texto = (f"🎯 Nota {nota} · <b>{e(titulo.strip())}</b>\n🏢 {e(empresa or 'empresa não informada')}\n"
+                 f"🔎 Origem: {e(nome_da_origem(fonte))}\n"
                  f'<a href="{e(url, quote=True)}">Ver vaga</a>')
         enviar_mensagem(token, chat_id, texto, teclado_decisao(id_vaga))
         time.sleep(0.5)
