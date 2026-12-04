@@ -31,7 +31,7 @@ import requests
 
 from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_ou_sair
-from app.util import MODELOS, configurar_terminal, data_curta
+from app.util import MODELOS, configurar_terminal, data_curta, nome_da_origem
 
 URL_TELEGRAM = "https://api.telegram.org/bot{token}/{metodo}"
 PAUSA_ENTRE_MENSAGENS = 1.0  # segundos; o Telegram limita mensagens seguidas para o mesmo chat
@@ -181,7 +181,7 @@ def descobrir_chat_id(token):
 # ---------------------------------------------------------------------------
 
 def montar_mensagem(vaga):
-    nota, area, titulo, empresa, modelo, cidade, estado, prazo, url, justificativa = vaga[1:]
+    nota, area, titulo, empresa, modelo, cidade, estado, prazo, url, justificativa, fonte = vaga[1:]
     e = html.escape  # protege caracteres como < e & que quebrariam a formatação
 
     local = "Brasil (remoto)" if modelo == "remote" else f"{cidade} - {estado}"
@@ -190,9 +190,10 @@ def montar_mensagem(vaga):
     linhas = [
         f"🎯 <b>Nota {nota}/10</b> · {e(area or '-')}",
         f"<b>{e((titulo or '').strip())}</b>",
-        f"🏢 {e(empresa or '-')}",
+        f"🏢 {e(empresa or 'empresa não informada')}",
         f"📍 {e(local)} · {e(MODELOS.get(modelo, modelo or '?'))}",
         f"⏰ Inscrições até {prazo_txt}",
+        f"🔎 Origem: {e(nome_da_origem(fonte))}",
         "",
         f"{e(justificativa or '')}",
         "",
@@ -208,7 +209,7 @@ def montar_mensagem(vaga):
 def buscar_vagas_para_avisar(conexao, nota_minima):
     sql = """
         SELECT id, nota, area, titulo, empresa, modelo_trabalho, cidade, estado,
-               prazo_inscricao, url, justificativa
+               prazo_inscricao, url, justificativa, fonte
         FROM vagas
         WHERE aprovada
           AND nota IS NOT NULL

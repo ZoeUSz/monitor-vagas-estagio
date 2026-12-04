@@ -27,9 +27,7 @@ import re
 import sys
 from datetime import date, timedelta
 from email.header import decode_header, make_header
-from html import unescape
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, unquote, urlparse
 
 from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_banco, salvar_vaga
@@ -37,7 +35,9 @@ from app.coletores.gupy import (
     CIDADES_PROXIMAS, CIDADES_VERIFICAR_HORARIO, PALAVRAS_FORA_TI_TITULO, TIPO_ESTAGIO,
     avaliar_requisitos, eh_de_ti,
 )
-from app.util import configurar_terminal, normalizar
+from app.util import (
+    configurar_terminal, desembrulhar_link, eh_link_temporario, empresa_pelo_link, normalizar,
+)
 
 DIAS_PADRAO = 7
 TAMANHO_CONTEXTO = 220  # quantos caracteres depois do link usamos como "descrição" (empresa, local...)
@@ -147,20 +147,6 @@ def texto_depois(pedacos, posicao):
     return texto[:TAMANHO_CONTEXTO]
 
 
-def desembrulhar_link(href):
-    """Alguns sites passam o link verdadeiro dentro de outro (ex.: ...?url=https%3A%2F%2F...)."""
-    href = unescape(href or "").strip()
-    for _ in range(2):
-        consulta = parse_qs(urlparse(href).query)
-        for chave in ("url", "u", "target", "redirect", "dest", "destination"):
-            if chave in consulta and consulta[chave][0].startswith("http"):
-                href = unquote(consulta[chave][0])
-                break
-        else:
-            break
-    return href
-
-
 # ---------------------------------------------------------------------------
 # De e-mail para vagas
 # ---------------------------------------------------------------------------
@@ -237,6 +223,16 @@ def separar_cartao(texto_link):
     return titulo, empresa, " | ".join(depois)
 
 
+def empresa_do_contexto(contexto):
+    """O 1º pedaço do texto perto do link costuma ser a empresa; descarta se for local ou outro cargo."""
+    primeiro = contexto.split("|")[0].strip()[:100]
+    texto = normalizar(primeiro)
+    if not texto or PALAVRAS_REMOTO.search(texto) or PALAVRAS_HIBRIDO.search(texto) \
+            or re.search(r"presencial|on-?site", texto) or PALAVRAS_DE_CARGO.search(texto):
+        return ""
+    return primeiro
+
+
 def vagas_do_email(mensagem, fonte):
     """Devolve a lista de vagas (dicionários no formato do Gupy) achadas num e-mail."""
     html, texto_puro = "", ""
@@ -268,6 +264,9 @@ def vagas_do_email(mensagem, fonte):
         if pedaco[0] != "link":
             continue
         href = desembrulhar_link(pedaco[1])
+        if eh_link_temporario(href):
+            # Link de "confirme seu e-mail" sem o endereço da vaga dentro: o token expira e não abre.
+            continue
         titulo, empresa, resto_cartao = separar_cartao(pedaco[2])
         if not parece_link_de_vaga(fonte, href, titulo) or len(titulo) < 5:
             continue
@@ -283,7 +282,8 @@ def vagas_do_email(mensagem, fonte):
         vagas[id_vaga] = {
             "id": id_vaga,
             "name": titulo,
-            "careerPageName": contexto.split("|")[0].strip()[:100] or None,
+            # Se o e-mail não disse a empresa, tenta pelo endereço da vaga (ex.: jobs.quickin.io/vocare/...).
+            "careerPageName": empresa_do_contexto(contexto) or empresa_pelo_link(href) or None,
             "type": TIPO_ESTAGIO if PALAVRAS_ESTAGIO.search(normalizar(titulo + " " + contexto)) else "outro",
             "workplaceType": modelo,
             "city": cidade,
@@ -326,6 +326,30 @@ def avaliar_vaga_email(vaga):
     if not serve:
         return False, motivo_req
     return True, motivo
+
+
+def consertar_vagas_antigas(conexao):
+    """
+    Conserta vagas de e-mail gravadas antes desta versão: troca o link de confirmação do Indeed
+    (com token que expira) pelo link de verdade e preenche a empresa quando ficou vazia.
+    Devolve quantas vagas mudaram.
+    """
+    with conexao.cursor() as cursor:
+        cursor.execute("""
+            SELECT id, url, empresa FROM vagas
+            WHERE fonte NOT IN ('gupy', 'jooble')
+              AND (url ~* '[?&](next|url|redirect|apitoken|iauid)=' OR empresa IS NULL OR empresa = '')
+        """)
+        mudaram = 0
+        for id_vaga, url, empresa in cursor.fetchall():
+            novo_url = desembrulhar_link(url)
+            nova_empresa = empresa or empresa_pelo_link(novo_url) or None
+            if novo_url != url or nova_empresa != empresa:
+                cursor.execute("UPDATE vagas SET url = %s, empresa = %s WHERE id = %s",
+                               (novo_url, nova_empresa, id_vaga))
+                mudaram += 1
+    conexao.commit()
+    return mudaram
 
 
 # ---------------------------------------------------------------------------
@@ -405,6 +429,9 @@ def main():
         try:
             conexao = conectar_banco()
             print("Conectado ao banco de dados.")
+            consertadas = consertar_vagas_antigas(conexao)
+            if consertadas:
+                print(f"Vagas antigas com link ou empresa consertados: {consertadas}")
         except Exception as erro:
             print(f"Não consegui conectar no banco: {erro}")
             sys.exit(1)

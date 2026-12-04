@@ -25,7 +25,7 @@ from datetime import date, timezone
 from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_ou_sair
 from app.triagem import perfil
-from app.util import MODELOS, configurar_terminal, data_curta, normalizar
+from app.util import MODELOS, configurar_terminal, data_curta, nome_da_origem, normalizar
 
 # Pontos que toda vaga aprovada já começa tendo (ela já passou nos filtros do coletor).
 NOTA_BASE = 3.0
@@ -215,7 +215,7 @@ def triar_pendentes(conexao, refazer):
 def buscar_ranking(conexao, minimo):
     sql = """
         SELECT nota, area, titulo, empresa, modelo_trabalho, cidade, estado,
-               prazo_inscricao, url, justificativa
+               prazo_inscricao, url, justificativa, fonte
         FROM vagas
         WHERE aprovada
           AND nota >= %s
@@ -258,11 +258,12 @@ def main():
     if not ranking:
         print("\nNenhuma vaga para mostrar. Rode o coletor primeiro: python -m app.coletores.gupy")
 
-    for posicao, (nota, area, titulo, empresa, modelo, cidade, estado, prazo, url, justificativa) in enumerate(ranking, start=1):
+    for posicao, (nota, area, titulo, empresa, modelo, cidade, estado, prazo, url, justificativa, fonte) in enumerate(ranking, start=1):
         local = "Brasil (remoto)" if modelo == "remote" else f"{cidade} - {estado}"
         prazo_txt = data_curta(prazo.astimezone(timezone.utc).isoformat()) if prazo else "-"
         print(f"\n[{posicao}] Nota {nota}/10 | {area} | {titulo.strip()}")
-        print(f"    Empresa:  {empresa}")
+        print(f"    Empresa:  {empresa or 'não informada'}")
+        print(f"    Origem:   {nome_da_origem(fonte)}")
         print(f"    Local:    {local} | {MODELOS.get(modelo, modelo)}")
         print(f"    Inscrições até: {prazo_txt}")
         print(f"    Por quê:  {justificativa}")

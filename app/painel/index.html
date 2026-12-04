@@ -795,7 +795,7 @@ function atualizarPendente(pendente) {
   pendenteAtual = pendente;
   aprovarEl.querySelector(".nota-txt").textContent = pendente.nota != null ? Number(pendente.nota).toFixed(1) : "-";
   aprovarEl.querySelector(".titulo").textContent = (pendente.titulo || "").trim();
-  aprovarEl.querySelector(".empresa").textContent = pendente.empresa || "-";
+  aprovarEl.querySelector(".empresa").textContent = `${pendente.empresa || "empresa não informada"} · ${pendente.origem || pendente.fonte || "?"}`;
   const link = aprovarEl.querySelector("a.ver");
   if (/^https?:\/\//.test(pendente.url || "")) { link.href = pendente.url; link.hidden = false; } else { link.removeAttribute("href"); link.hidden = true; }
   aprovarEl.querySelector(".corpo").hidden = false;
@@ -906,7 +906,7 @@ function preencherPainel(dados) {
     const meio = document.createElement("div");
     const a = document.createElement("a"); a.textContent = (v.titulo || "").trim(); a.target = "_blank"; a.rel = "noopener noreferrer";
     if (/^https?:\/\//.test(v.url || "")) a.href = v.url;
-    const sm = document.createElement("small"); sm.textContent = `${v.empresa || "-"} · ${v.fonte}`;
+    const sm = document.createElement("small"); sm.textContent = `${v.empresa || "empresa não informada"} · ${v.origem || v.fonte}`;
     meio.append(a, sm);
     const selo = document.createElement("span"); selo.className = "selo";
     selo.textContent = v.decisao === "candidatei" ? "👍 candidatei" : "aguardando";
@@ -995,7 +995,7 @@ function demo() {
   aplicarEstado(agentes);
   preencherPainel({ contagens: { total: 512, aprovadas: 38, hoje: 21, avisadas: 6, candidatei: 2, sem_interesse: 1 },
     salas: { ...contagemDemo }, eventos: eventosDemo.slice(), pendente,
-    ultimas: vagasDemo.map(v => ({ ...v, fonte: "gupy" })) });
+    ultimas: vagasDemo.map(v => ({ ...v, fonte: "gupy", origem: "Gupy (site)" })) });
 }
 
 buscarEstado();
