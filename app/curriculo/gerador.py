@@ -42,6 +42,11 @@ NOMES_DAS_AREAS = {"suporte": "suporte técnico e infraestrutura de TI", "cybers
 HABILIDADES_FORA_DA_CARTA = {"inglês"}
 MAXIMO_HABILIDADES_NA_CARTA = 4
 
+# O campo "Apresente-se" da Gupy aceita até 1.500 caracteres de texto simples.
+LIMITE_APRESENTACAO = 1500
+# Frase padrão do GitHub, se o curriculo.json não tiver "portfolio" na carta.
+PORTFOLIO_PADRAO = "Meus projetos e o código deles estão no meu GitHub: {github}."
+
 
 # ---------------------------------------------------------------------------
 # Dados
@@ -139,8 +144,21 @@ def limpar_titulo(titulo):
     return re.sub(r"\s*[-|]\s*[^-|]+/\s*[A-Za-z]{2}\s*$", "", titulo).strip() or titulo
 
 
+def frase_portfolio(dados):
+    """Frase com o link do GitHub (a Gupy não tem campo para ele no currículo)."""
+    if not dados.get("github"):
+        return ""
+    return dados["carta"].get("portfolio", PORTFOLIO_PADRAO).format(github=dados["github"])
+
+
 def montar_carta(dados, area, vaga):
-    """Carta para uma vaga: cita o nome da vaga e as habilidades que ela pede, sem depender da empresa."""
+    """Carta para uma vaga, em blocos para Word e PDF."""
+    saudacao, paragrafos = conteudo_carta(dados, area, vaga)
+    return finalizar_carta(dados, saudacao, paragrafos)
+
+
+def conteudo_carta(dados, area, vaga):
+    """Saudação e parágrafos da carta: cita o nome da vaga e as habilidades que ela pede, sem depender da empresa."""
     modelo = dados["carta"]
     empresa = limpar_empresa(vaga["empresa"])
     titulo = limpar_titulo(vaga["titulo"])
@@ -158,6 +176,8 @@ def montar_carta(dados, area, vaga):
         paragrafos.append(modelo["habilidades"].format(habilidades=juntar_lista(habilidades)))
     if modelo.get("projetos"):
         paragrafos.append(modelo["projetos"])
+    if frase_portfolio(dados):
+        paragrafos.append(frase_portfolio(dados))
 
     if vaga["modelo_trabalho"] == "remote":
         paragrafos.append(modelo["local_remoto"])
@@ -165,10 +185,16 @@ def montar_carta(dados, area, vaga):
         paragrafos.append(modelo["local_proximo"].format(cidade=vaga["cidade"]))
 
     paragrafos.append(modelo["fechamento"])
-    return finalizar_carta(dados, modelo["saudacao"].format(empresa=empresa, vaga=titulo), paragrafos)
+    return modelo["saudacao"].format(empresa=empresa, vaga=titulo), paragrafos
 
 
 def montar_carta_generica(dados, area):
+    """Carta que serve para qualquer vaga da área, em blocos para Word e PDF."""
+    saudacao, paragrafos = conteudo_carta_generica(dados, area)
+    return finalizar_carta(dados, saudacao, paragrafos)
+
+
+def conteudo_carta_generica(dados, area):
     """Carta que serve para qualquer vaga da área (para colar no Indeed, LinkedIn, CIEE...)."""
     modelo = dados["carta"]
     paragrafos = [
@@ -177,10 +203,35 @@ def montar_carta_generica(dados, area):
     ]
     if modelo.get("projetos"):
         paragrafos.append(modelo["projetos"])
+    if frase_portfolio(dados):
+        paragrafos.append(frase_portfolio(dados))
     if modelo.get("local_generico"):
         paragrafos.append(modelo["local_generico"])
     paragrafos.append(modelo["fechamento"])
-    return finalizar_carta(dados, modelo["saudacao"].format(empresa="", vaga=""), paragrafos)
+    return modelo["saudacao"].format(empresa="", vaga=""), paragrafos
+
+
+def texto_apresentacao(dados, paragrafos):
+    """
+    Versão curta da carta, em texto simples, para colar no campo "Apresente-se" da Gupy
+    (até 1.500 caracteres). Sem saudação e sem assinatura. Se passar do limite, tira
+    primeiro as frases menos importantes (local, habilidades, fechamento).
+    """
+    modelo = dados["carta"]
+    texto = lambda ps: "\n\n".join(p for p in ps if p)
+    paragrafos = list(paragrafos)
+    descartaveis = [modelo.get(c) for c in ("local_proximo", "local_remoto", "local_generico", "habilidades", "fechamento")]
+    for paragrafo in reversed(paragrafos[:]):
+        if len(texto(paragrafos)) <= LIMITE_APRESENTACAO:
+            break
+        if any(d and paragrafo.startswith(d.split("{")[0]) for d in descartaveis):
+            paragrafos.remove(paragrafo)
+    resultado = texto(paragrafos)
+    if len(resultado) > LIMITE_APRESENTACAO:
+        # Último recurso: corta no fim da última frase que cabe.
+        corte = resultado[:LIMITE_APRESENTACAO]
+        resultado = corte[:corte.rfind(".") + 1] or corte
+    return resultado
 
 
 def finalizar_carta(dados, saudacao, paragrafos):
@@ -193,6 +244,7 @@ def finalizar_carta(dados, saudacao, paragrafos):
         ("paragrafo", modelo["assinatura"]),
         ("paragrafo", dados["nome"]),
         ("paragrafo", " | ".join(x for x in [dados.get("telefone"), dados.get("email")] if x)),
+        ("paragrafo", " | ".join(x for x in [dados.get("linkedin"), dados.get("github")] if x)),
     ]
     return blocos
 
@@ -325,13 +377,17 @@ def gerar_para_vaga(conexao, dados, id_vaga):
 
     nome = nome_de_arquivo(dados["nome"])
     curriculo = montar_curriculo(dados, area)
-    carta = montar_carta(dados, area, vaga)
+    saudacao, paragrafos = conteudo_carta(dados, area, vaga)
+    carta = finalizar_carta(dados, saudacao, paragrafos)
 
     arquivos = []
     for blocos, base in ((curriculo, f"Curriculo_{nome}"), (carta, f"Carta_{nome}")):
         salvar_docx(blocos, pasta / f"{base}.docx")
         salvar_pdf(blocos, pasta / f"{base}.pdf")
         arquivos += [pasta / f"{base}.docx", pasta / f"{base}.pdf"]
+
+    # Texto curto para o campo "Apresente-se" da Gupy (não entra na lista de anexos).
+    (pasta / "Apresentacao_Gupy.txt").write_text(texto_apresentacao(dados, paragrafos) + "\n", encoding="utf-8")
 
     with conexao.cursor() as cursor:
         cursor.execute("UPDATE vagas SET documentos_em = now() WHERE id = %s", (id_vaga,))
@@ -391,10 +447,15 @@ def main():
     if args.generica:
         PASTA_SAIDA.mkdir(exist_ok=True)
         base = PASTA_SAIDA / f"Carta_{nome_de_arquivo(dados['nome'])}_generica_{args.generica}"
-        blocos = montar_carta_generica(dados, args.generica)
+        saudacao, paragrafos = conteudo_carta_generica(dados, args.generica)
+        blocos = finalizar_carta(dados, saudacao, paragrafos)
         salvar_docx(blocos, base.with_suffix(".docx"))
         salvar_pdf(blocos, base.with_suffix(".pdf"))
-        print(f"Carta genérica de {args.generica} salva em: {base}.docx e .pdf")
+        curto = texto_apresentacao(dados, paragrafos)
+        base.with_suffix(".txt").write_text(curto + "\n", encoding="utf-8")
+        print(f"Carta genérica de {args.generica} salva em: {base}.docx, .pdf e .txt")
+        print(f"\nTexto para o campo \"Apresente-se\" da Gupy ({len(curto)} de {LIMITE_APRESENTACAO} caracteres):\n")
+        print(curto)
         return
 
     if args.area:

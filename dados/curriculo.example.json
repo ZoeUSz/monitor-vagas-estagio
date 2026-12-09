@@ -46,6 +46,7 @@
     "abertura_generica": "Gostaria de me apresentar para oportunidades de estágio em {area}. Sou estudante de [seu curso] e tenho disponibilidade para começar logo.",
     "habilidades": "Tenho prática em {habilidades}, pontos que considero importantes para esta vaga.",
     "projetos": "Conte aqui, em duas frases, um ou dois projetos seus que mostram prática na área.",
+    "portfolio": "Meus projetos e o código deles estão no meu GitHub: {github}.",
     "local_proximo": "Moro perto de {cidade}, o que facilita a rotina presencial.",
     "local_remoto": "Tenho estrutura para trabalhar de forma remota.",
     "local_generico": "Moro em [sua cidade] e também posso trabalhar de forma remota.",

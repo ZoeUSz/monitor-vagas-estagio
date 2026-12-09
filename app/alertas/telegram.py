@@ -154,6 +154,20 @@ def preparar_documentos(conexao, id_vaga):
         return []
 
 
+def enviar_apresentacao(token, chat_id, caminho):
+    """Manda o texto curto da carta numa mensagem, pronto para copiar no campo "Apresente-se" da Gupy."""
+    if not caminho.exists():
+        return
+    texto = caminho.read_text(encoding="utf-8").strip()
+    mensagem = (f"✍️ <b>Texto para o campo \"Apresente-se\" da Gupy</b> ({len(texto)} de 1.500 caracteres). "
+                f"Toque e segure para copiar:\n\n{html.escape(texto)}")
+    try:
+        enviar_mensagem(token, chat_id, mensagem)
+    except RuntimeError as erro:
+        print(f"  [aviso] não consegui enviar o texto da apresentação: {erro}")
+    time.sleep(PAUSA_ENTRE_MENSAGENS)
+
+
 def descobrir_chat_id(token):
     """Lista quem mandou mensagem para o bot recentemente, com o chat_id de cada um."""
     atualizacoes = chamar_telegram(token, "getUpdates")
@@ -302,6 +316,7 @@ def main():
             except RuntimeError as erro:
                 print(f"  [aviso] não consegui enviar os arquivos: {erro}")
             time.sleep(PAUSA_ENTRE_MENSAGENS)
+            enviar_apresentacao(token, chat_id, arquivos[0].parent / "Apresentacao_Gupy.txt")
 
     conexao.close()
 
