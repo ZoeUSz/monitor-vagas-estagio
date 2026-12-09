@@ -1,0 +1,19 @@
+titulo: Estágio Técnico (Infraestrutura e Suporte)
+empresa: GREATEK
+link: https://www.glassdoor.com.br/Vagas/greatek-vagas-SRCH_KE0,7.htm
+cidade: São José dos Campos
+estado: SP
+modelo: on-site
+indicada_por: você mesmo (print do Glassdoor, sem link direto)
+---
+Vaga para atuação presencial em São José dos Campos-SP.
+Carga horária: 5h/dia, de segunda a sexta.
+Horário das 08h às 13h ou das 13h às 18h.
+Vaga para atuação na área de infraestrutura e suporte.
+Requisitos:
+Cursando Técnico em Informática, Redes de Computadores ou correlato, com conclusão prevista para 12/2027 ou antes.
+Pagamento: R$1.220,00 por mês
+Benefícios:
+- Seguro de vida
+- Vale-transporte
+Local do trabalho: Presencial
