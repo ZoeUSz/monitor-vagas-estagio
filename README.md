@@ -1,7 +1,35 @@
 # Monitor de vagas de estágio (suporte técnico e cybersecurity)
 
-Coleta vagas de estágio, filtra por área e localização, grava num PostgreSQL (em Docker) sem repetir,
-dá uma nota de compatibilidade com o currículo e avisa as melhores no Telegram.
+Projeto pessoal que procura vagas de estágio para mim, todos os dias, sem eu precisar abrir site nenhum.
+Ele coleta as vagas, descarta as que não servem, dá uma nota de 0 a 10 para cada uma e me avisa as
+melhores no Telegram, já com um currículo e uma carta de apresentação adaptados para a vaga.
+Roda sozinho, 4 vezes por dia, num servidor Linux que eu administro na Oracle Cloud.
+
+![Escritório 2D dos agentes: cada parte do monitor é um boneco que vai para a sua sala quando está trabalhando](docs/painel.png)
+
+## Como funciona
+
+```mermaid
+flowchart LR
+    A[Gupy, Jooble e<br/>alertas por e-mail] --> B[Coleta e filtro<br/>área e cidade]
+    B --> C[(PostgreSQL<br/>sem repetir vaga)]
+    C --> D[Triagem<br/>nota de 0 a 10]
+    D --> E[Telegram<br/>alerta + currículo + carta]
+    E --> F[Botões 👍 / 👎<br/>gravam a decisão]
+```
+
+## O que eu pratiquei aqui
+
+- **Linux e servidor em nuvem:** o monitor roda na Oracle Cloud, agendado no cron, com limite de memória por container.
+- **Docker:** PostgreSQL e monitor em containers, com o banco aceitando conexão só da própria máquina.
+- **Segurança:** senhas e tokens só no `.env` (fora do GitHub), painel preso em 127.0.0.1 e acessado por túnel SSH,
+  dados pessoais do currículo fora do repositório.
+- **Python:** coleta por API, leitura de e-mail por IMAP, triagem com pesos, geração de Word e PDF e um bot do Telegram.
+- **Banco de dados:** PostgreSQL com chave única para não gravar a mesma vaga duas vezes.
+
+**Tecnologias:** Python, PostgreSQL, Docker, Docker Compose, Linux (Oracle Cloud), cron, API do Telegram, IMAP, HTML/CSS/JavaScript.
+
+---
 
 ## Estrutura
 
