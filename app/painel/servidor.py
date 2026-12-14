@@ -30,7 +30,8 @@ from pathlib import Path
 
 from app import config  # noqa: F401  (carrega o .env)
 from app.banco import conectar_banco
-from app.alertas.telegram import DECISOES, chamar_telegram, teclado_decisao
+from app.alertas.decisoes import CANDIDATURAS, DECISOES, MudancaInvalida, mudar_decisao
+from app.alertas.telegram import chamar_telegram, teclado_decisao
 from app.status import AGENTES, evento
 from app.util import nome_da_origem
 
@@ -86,11 +87,14 @@ def montar_estado():
         SELECT count(*)                                              AS total,
                count(*) FILTER (WHERE aprovada)                      AS aprovadas,
                count(*) FILTER (WHERE notificada_em IS NOT NULL)     AS avisadas,
-               count(*) FILTER (WHERE decisao = 'candidatei')        AS candidatei,
+               count(*) FILTER (WHERE decisao = ANY(%s))             AS candidatei,
+               count(*) FILTER (WHERE decisao = 'entrevista')        AS entrevista,
+               count(*) FILTER (WHERE decisao = 'reprovado')         AS reprovado,
+               count(*) FILTER (WHERE decisao = 'aprovado')          AS aprovado,
                count(*) FILTER (WHERE decisao = 'sem_interesse')     AS sem_interesse,
                count(*) FILTER (WHERE coletada_em >= current_date)   AS hoje
         FROM vagas
-    """)[0]
+    """, (list(CANDIDATURAS),))[0]
 
     # Mesmo corte de nota do alerta do Telegram (NOTA_MINIMA_ALERTA no .env, padrão 7).
     # As que você marcou 👍 continuam aparecendo mesmo abaixo do corte.
@@ -99,11 +103,11 @@ def montar_estado():
         SELECT id, titulo, empresa, nota, fonte, decisao, url, coletada_em
         FROM vagas
         WHERE aprovada AND nota IS NOT NULL AND decisao IS DISTINCT FROM 'sem_interesse'
-          AND (nota >= %s OR decisao = 'candidatei')
+          AND (nota >= %s OR decisao = ANY(%s))
           AND (prazo_inscricao IS NULL OR prazo_inscricao >= current_date)
         ORDER BY coletada_em DESC, nota DESC
         LIMIT 8
-    """, (nota_minima,))
+    """, (nota_minima, list(CANDIDATURAS)))
 
     # Número na plaquinha de cada sala: o que aquele agente fez hoje.
     salas = consultar("""
@@ -131,6 +135,7 @@ def montar_estado():
     # Nome bonito da origem de cada vaga (ex.: 'indeed' -> 'e-mail do Indeed').
     for vaga in ultimas + pendente:
         vaga["origem"] = nome_da_origem(vaga.get("fonte"))
+        vaga["etapa"] = DECISOES.get(vaga.get("decisao"))
 
     eventos = consultar("SELECT id, agente, texto, criado_em FROM eventos ORDER BY id DESC LIMIT 12")
 
@@ -141,26 +146,25 @@ def montar_estado():
     return dados
 
 
-def gravar_decisao(id_vaga, decisao):
+def gravar_decisao(id_vaga, acao):
     """
-    Mesma coisa que o botão do Telegram: grava a decisão e troca os botões da mensagem
+    Mesma coisa que o botão do Telegram: muda a etapa e troca os botões da mensagem
     no Telegram, para os dois lugares mostrarem o mesmo. Devolve o título da vaga (ou None).
+    Levanta MudancaInvalida se a ação não vale para a etapa atual.
     """
     global _conexao
     if _conexao is None or _conexao.closed:
         _conexao = conectar_banco()
-    with _conexao.cursor() as cursor:
-        cursor.execute("""
-            UPDATE vagas SET decisao = %s::text,
-                             decidida_em = CASE WHEN %s::text IS NULL THEN NULL ELSE now() END
-            WHERE id = %s
-            RETURNING titulo, mensagem_telegram
-        """, (decisao, decisao, id_vaga))
-        linha = cursor.fetchone()
-    _conexao.commit()
-    if linha is None:
+    try:
+        with _conexao.cursor() as cursor:
+            resultado = mudar_decisao(cursor, id_vaga, acao)
+        _conexao.commit()
+    except Exception:
+        _conexao.rollback()
+        raise
+    if resultado is None:
         return None
-    titulo, id_mensagem = linha[0].strip(), linha[1]
+    titulo, decisao, id_mensagem = resultado
 
     token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
     chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
@@ -257,14 +261,18 @@ class Pedido(BaseHTTPRequestHandler):
             tamanho = min(int(self.headers.get("Content-Length") or 0), 1000)
             pedido = json.loads(self.rfile.read(tamanho) or b"{}")
             id_vaga = int(pedido.get("id"))
-            decisao = pedido.get("decisao")
-            if decisao is not None and decisao not in DECISOES:
+            decisao = pedido.get("decisao") or "desfazer"
+            if decisao != "desfazer" and decisao not in DECISOES:
                 raise ValueError("decisão desconhecida")
         except (TypeError, ValueError):
             self.responder(400, "application/json; charset=utf-8", b'{"erro": "pedido invalido"}')
             return
         try:
             titulo = gravar_decisao(id_vaga, decisao)
+        except MudancaInvalida as aviso:
+            corpo = json.dumps({"erro": str(aviso)}, ensure_ascii=False)
+            self.responder(409, "application/json; charset=utf-8", corpo.encode("utf-8"))
+            return
         except Exception as erro:
             corpo = json.dumps({"erro": f"banco indisponível: {erro.__class__.__name__}"})
             self.responder(503, "application/json; charset=utf-8", corpo.encode("utf-8"))

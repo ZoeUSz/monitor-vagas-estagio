@@ -6,12 +6,13 @@ Por isso este programa fica ligado o tempo todo, perguntando ao Telegram se houv
 ("long polling": a pergunta fica esperando até 50 s por uma novidade, sem gastar quase nada).
 
 O que ele faz:
-1. 👍 Me candidatei  -> grava decisao = 'candidatei' no banco.
+1. 👍 Me candidatei  -> grava decisao = 'candidatei' e mostra os botões da próxima etapa
+                       (🗣️ Entrevista, ❌ Reprovado, 🔇 Sem resposta; depois ✅ Aprovado).
 2. 👎 Sem interesse  -> grava decisao = 'sem_interesse' (a vaga some do ranking e do --todas).
-3. ↩️ Desfazer       -> apaga a decisão e mostra os dois botões de novo.
+3. ↩️ Desfazer       -> volta uma etapa. As regras ficam em app/alertas/decisoes.py.
 4. Comandos que você pode mandar para o bot:
      /pendentes   -> vagas avisadas que você ainda não decidiu (com os botões)
-     /candidatei  -> vagas em que você marcou que se candidatou
+     /candidatei  -> suas candidaturas e a etapa de cada uma
      /ajuda       -> lista os comandos
 
 Só responde ao seu chat (TELEGRAM_CHAT_ID). Mensagens de outras pessoas são ignoradas.
@@ -30,7 +31,8 @@ from datetime import date
 import requests
 
 from app import config  # noqa: F401  (carrega o .env)
-from app.alertas.telegram import DECISOES, URL_TELEGRAM, chamar_telegram, enviar_mensagem, teclado_decisao
+from app.alertas.decisoes import CANDIDATURAS, DECISOES, MudancaInvalida, mudar_decisao
+from app.alertas.telegram import URL_TELEGRAM, chamar_telegram, enviar_mensagem, teclado_decisao
 from app.banco import conectar_banco
 from app.status import evento, marcar
 from app.util import configurar_terminal, nome_da_origem
@@ -41,9 +43,10 @@ MAXIMO_PENDENTES = 15      # quantas vagas o /pendentes mostra de uma vez
 AJUDA = (
     "🤖 <b>Comandos</b>\n"
     "/pendentes - vagas que você ainda não respondeu\n"
-    "/candidatei - vagas em que você se candidatou\n"
+    "/candidatei - suas candidaturas e a etapa de cada uma\n"
     "/ajuda - esta lista\n\n"
-    "Em cada alerta: 👍 Me candidatei ou 👎 Sem interesse."
+    "Em cada alerta: 👍 Me candidatei ou 👎 Sem interesse.\n"
+    "Depois do 👍, a mesma mensagem ganha os botões da próxima etapa (entrevista, reprovado...)."
 )
 
 
@@ -62,15 +65,24 @@ class Banco:
         self.conexao = None
 
     def executar(self, sql, parametros=(), buscar=False):
+        def rodar(cursor):
+            cursor.execute(sql, parametros or None)
+            return cursor.fetchall() if buscar else cursor.rowcount
+        return self.transacao(rodar)
+
+    def transacao(self, funcao):
+        """Roda funcao(cursor) numa transação. Erros que não são de banco sobem sem nova tentativa."""
         for tentativa in (1, 2):
             try:
                 if self.conexao is None or self.conexao.closed:
                     self.conexao = conectar_banco()
                 with self.conexao.cursor() as cursor:
-                    cursor.execute(sql, parametros or None)
-                    linhas = cursor.fetchall() if buscar else cursor.rowcount
+                    resultado = funcao(cursor)
                 self.conexao.commit()
-                return linhas
+                return resultado
+            except MudancaInvalida:
+                self.conexao.rollback()
+                raise
             except Exception as erro:
                 log(f"erro no banco (tentativa {tentativa}): {erro}")
                 try:
@@ -82,15 +94,6 @@ class Banco:
                     raise
                 time.sleep(3)
 
-
-def gravar_decisao(banco, id_vaga, decisao):
-    sql = """
-        UPDATE vagas SET decisao = %s::text, decidida_em = CASE WHEN %s::text IS NULL THEN NULL ELSE now() END
-        WHERE id = %s
-        RETURNING titulo
-    """
-    linhas = banco.executar(sql, (decisao, decisao, id_vaga), buscar=True)
-    return linhas[0][0].strip() if linhas else None
 
 
 # ---------------------------------------------------------------------------
@@ -119,11 +122,15 @@ def tratar_clique(token, chat_id, banco, clique):
         responder("Botão desconhecido.")
         return
 
-    decisao = None if acao == "desfazer" else acao
-    titulo = gravar_decisao(banco, id_vaga, decisao)
-    if titulo is None:
+    try:
+        resultado = banco.transacao(lambda cursor: mudar_decisao(cursor, id_vaga, acao))
+    except MudancaInvalida as aviso:
+        responder(str(aviso))
+        return
+    if resultado is None:
         responder("Não achei essa vaga no banco.")
         return
+    titulo, decisao, _ = resultado
 
     # Troca os botões da própria mensagem para mostrar a decisão.
     try:
@@ -136,9 +143,10 @@ def tratar_clique(token, chat_id, banco, clique):
         if "not modified" not in str(erro):
             log(f"não consegui trocar os botões: {erro}")
 
-    responder("Decisão apagada." if decisao is None else f"Anotado: {DECISOES[decisao]}")
-    log(f"vaga {id_vaga} ({titulo[:50]}): {decisao or 'desfeita'}")
-    evento("bot", f"{DECISOES[decisao] if decisao else '↩️ desfeito'}: {titulo[:70]}")
+    rotulo = DECISOES[decisao] if decisao else "sem decisão"
+    responder(f"Voltou para: {rotulo}" if acao == "desfazer" else f"Anotado: {rotulo}")
+    log(f"vaga {id_vaga} ({titulo[:50]}): {acao} -> {decisao}")
+    evento("bot", f"{'↩️ voltou para ' + rotulo if acao == 'desfazer' else rotulo}: {titulo[:70]}")
 
 
 # ---------------------------------------------------------------------------
@@ -169,17 +177,19 @@ def comando_pendentes(token, chat_id, banco):
 
 def comando_candidatei(token, chat_id, banco):
     sql = """
-        SELECT titulo, empresa, decidida_em, url FROM vagas
-        WHERE decisao = 'candidatei' ORDER BY decidida_em DESC LIMIT 30
+        SELECT titulo, empresa, decidida_em, url, decisao FROM vagas
+        WHERE decisao = ANY(%s) ORDER BY decidida_em DESC LIMIT 30
     """
-    vagas = banco.executar(sql, buscar=True)
+    vagas = banco.executar(sql, (list(CANDIDATURAS),), buscar=True)
     if not vagas:
         enviar_mensagem(token, chat_id, "Você ainda não marcou nenhuma candidatura.")
         return
     e = html.escape
-    linhas = [f"👍 <b>Candidaturas marcadas: {len(vagas)}</b>", ""]
-    for titulo, empresa, quando, url in vagas:
-        linhas.append(f'• {quando:%d/%m} · <a href="{e(url, quote=True)}">{e(titulo.strip())}</a> · {e(empresa or "-")}')
+    linhas = [f"👍 <b>Candidaturas marcadas: {len(vagas)}</b>", "<i>data = última mudança de etapa</i>", ""]
+    for titulo, empresa, quando, url, decisao in vagas:
+        data = f"{quando:%d/%m}" if quando else "--/--"
+        linhas.append(f'• {data} · {DECISOES[decisao]} · <a href="{e(url, quote=True)}">{e(titulo.strip())}</a>'
+                      f' · {e(empresa or "-")}')
     enviar_mensagem(token, chat_id, "\n".join(linhas))
 
 

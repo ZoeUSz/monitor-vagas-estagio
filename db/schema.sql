@@ -66,3 +66,13 @@ CREATE TABLE IF NOT EXISTS eventos (
     criado_em  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_eventos_criado_em ON eventos (criado_em);
+
+-- Etapa 11: etapas da candidatura (entrevista, reprovado, sem resposta, aprovado).
+-- Cada clique num botão grava uma linha aqui, com a data. O ↩️ Desfazer apaga a última.
+CREATE TABLE IF NOT EXISTS decisoes_historico (
+    id       SERIAL PRIMARY KEY,
+    vaga_id  INTEGER     NOT NULL,
+    decisao  TEXT        NOT NULL,
+    em       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_decisoes_historico_vaga ON decisoes_historico (vaga_id);
