@@ -30,6 +30,7 @@ from datetime import date, timezone
 import requests
 
 from app import config  # noqa: F401  (carrega o .env)
+from app.alertas.decisoes import DECISOES, PROXIMAS  # noqa: F401  (DECISOES também é usado por quem importa daqui)
 from app.banco import conectar_ou_sair
 from app.util import MODELOS, configurar_terminal, data_curta, nome_da_origem
 
@@ -99,23 +100,20 @@ def enviar_mensagem(token, chat_id, texto, botoes=None):
     return chamar_telegram(token, "sendMessage", dados)
 
 
-# Decisões possíveis pelos botões. O "callback_data" é o que o Telegram devolve no clique.
-DECISOES = {
-    "candidatei": "👍 Me candidatei",
-    "sem_interesse": "👎 Sem interesse",
-}
-
-
 def teclado_decisao(id_vaga, decisao=None):
-    """Botões embaixo do alerta. Depois de decidir, mostra a decisão e um botão para desfazer."""
-    if decisao in DECISOES:
-        return {"inline_keyboard": [[
-            {"text": f"{DECISOES[decisao]} ✓", "callback_data": f"nada:{id_vaga}"},
-            {"text": "↩️ Desfazer", "callback_data": f"desfazer:{id_vaga}"},
-        ]]}
-    return {"inline_keyboard": [[
-        {"text": texto, "callback_data": f"{chave}:{id_vaga}"} for chave, texto in DECISOES.items()
-    ]]}
+    """
+    Botões embaixo do alerta. O "callback_data" é o que o Telegram devolve no clique.
+    Sem decisão: 👍 / 👎. Depois: a etapa atual com ✓, os botões da próxima etapa e ↩️ Desfazer.
+    """
+    proximas = [{"text": DECISOES[chave], "callback_data": f"{chave}:{id_vaga}"}
+                for chave in PROXIMAS.get(decisao, [])]
+    if decisao not in DECISOES:
+        return {"inline_keyboard": [proximas]}
+    linhas = [[{"text": f"{DECISOES[decisao]} ✓", "callback_data": f"nada:{id_vaga}"}]]
+    if proximas:
+        linhas.append(proximas)
+    linhas.append([{"text": "↩️ Desfazer", "callback_data": f"desfazer:{id_vaga}"}])
+    return {"inline_keyboard": linhas}
 
 
 def enviar_documentos(token, chat_id, caminhos, legenda):

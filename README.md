@@ -15,7 +15,7 @@ flowchart LR
     B --> C[(PostgreSQL<br/>sem repetir vaga)]
     C --> D[Triagem<br/>nota de 0 a 10]
     D --> E[Telegram<br/>alerta + currículo + carta]
-    E --> F[Botões 👍 / 👎<br/>gravam a decisão]
+    E --> F[Botões 👍 / 👎 e etapas<br/>entrevista, reprovado, aprovado]
 ```
 
 ## O que eu pratiquei aqui

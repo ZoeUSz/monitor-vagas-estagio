@@ -890,7 +890,8 @@ function preencherPainel(dados) {
   const numeros = document.getElementById("numeros");
   numeros.textContent = "";
   for (const [valor, nome] of [[c.total, "vagas vistas"], [c.aprovadas, "passaram nos filtros"], [c.hoje, "coletadas hoje"],
-                               [c.avisadas, "avisadas no Telegram"], [c.candidatei, "👍 candidaturas"], [c.sem_interesse, "👎 recusadas"]]) {
+                               [c.avisadas, "avisadas no Telegram"], [c.candidatei, "👍 candidaturas"], [c.entrevista, "🗣️ em entrevista"],
+                               [c.aprovado, "✅ aprovadas"], [c.reprovado, "❌ reprovadas"], [c.sem_interesse, "👎 recusadas"]]) {
     const d = document.createElement("div"); d.className = "numero";
     const b = document.createElement("b"); b.textContent = valor ?? "-";
     const s = document.createElement("span"); s.textContent = nome;
@@ -909,7 +910,7 @@ function preencherPainel(dados) {
     const sm = document.createElement("small"); sm.textContent = `${v.empresa || "empresa não informada"} · ${v.origem || v.fonte}`;
     meio.append(a, sm);
     const selo = document.createElement("span"); selo.className = "selo";
-    selo.textContent = v.decisao === "candidatei" ? "👍 candidatei" : "aguardando";
+    selo.textContent = v.etapa || "aguardando";
     li.append(nota, meio, selo); ul.append(li);
   }
   contagensSalas = dados.salas || {};
@@ -993,7 +994,7 @@ function demo() {
   if (jaDecididas.has(pendente.id) && pendenteDemo % vagasDemo.length === vagasDemo.length - 1) jaDecididas.clear();
   marcarAguardando(agentes, pendente);
   aplicarEstado(agentes);
-  preencherPainel({ contagens: { total: 512, aprovadas: 38, hoje: 21, avisadas: 6, candidatei: 2, sem_interesse: 1 },
+  preencherPainel({ contagens: { total: 512, aprovadas: 38, hoje: 21, avisadas: 6, candidatei: 3, entrevista: 1, aprovado: 0, reprovado: 1, sem_interesse: 1 },
     salas: { ...contagemDemo }, eventos: eventosDemo.slice(), pendente,
     ultimas: vagasDemo.map(v => ({ ...v, fonte: "gupy", origem: "Gupy (site)" })) });
 }
