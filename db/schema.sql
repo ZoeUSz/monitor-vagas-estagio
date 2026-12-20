@@ -76,3 +76,11 @@ CREATE TABLE IF NOT EXISTS decisoes_historico (
     em       TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_decisoes_historico_vaga ON decisoes_historico (vaga_id);
+
+-- Etapa 12: resumo diário. Cada execução do monitor.py grava uma linha aqui.
+CREATE TABLE IF NOT EXISTS execucoes (
+    id           SERIAL PRIMARY KEY,
+    iniciada_em  TIMESTAMPTZ NOT NULL,
+    falhas       TEXT        NOT NULL DEFAULT ''    -- passos que deram erro, separados por vírgula
+);
+CREATE INDEX IF NOT EXISTS idx_execucoes_iniciada_em ON execucoes (iniciada_em);

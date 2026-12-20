@@ -71,7 +71,9 @@ def marcar(nome, estado, detalhe="", anotar=True):
     anotar=True também põe uma linha no painel de atividades (o bot não anota o "estou vivo").
     """
     global _conexao
-    if anotar and nome:
+    if not nome:
+        return  # passo sem bonequinho no escritório (ex.: o resumo do dia)
+    if anotar:
         evento(nome, ("⚠️ " if estado == "erro" else "") + (detalhe or estado))
     sql = """
         INSERT INTO agentes_status (nome, estado, detalhe, atualizado_em, ultimo_fim)

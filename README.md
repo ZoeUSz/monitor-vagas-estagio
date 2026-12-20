@@ -104,6 +104,7 @@ Todos os comandos abaixo são rodados **na pasta raiz do projeto**.
 | Ver a nota da vaga indicada, sem gravar | `python -m app.coletores.manual --teste dados/vagas_indicadas/arquivo.txt` |
 | Ver o alerta sem enviar | `python -m app.alertas.telegram --sem-enviar` |
 | Enviar os alertas (com currículo e carta) | `python -m app.alertas.telegram` |
+| Ver o resumo do dia sem enviar | `python -m app.alertas.resumo --sem-enviar` |
 | Ver os ids das vagas | `python -m app.curriculo.gerador --listar` |
 | Gerar currículo e carta de uma vaga | `python -m app.curriculo.gerador --vaga 15` |
 | Gerar só o currículo de uma área | `python -m app.curriculo.gerador --area suporte` |
@@ -128,6 +129,12 @@ O `-m` diz ao Python para rodar o arquivo como parte do pacote `app`, assim um a
 4. Rode `python -m app.alertas.telegram --descobrir-chat-id` e copie o número para `TELEGRAM_CHAT_ID` no `.env`.
 5. Teste: `python -m app.alertas.telegram --teste`
 6. A nota mínima para avisar fica em `NOTA_MINIMA_ALERTA` no `.env` (padrão 7).
+
+### Resumo do dia
+
+Na última execução do dia (a partir das 20h, ajustável em `RESUMO_HORA` no `.env`) chega um resumo: quantas vezes
+o monitor rodou, se algum passo deu erro, quantas vagas novas achou e a melhor nota. Dia sem vaga boa também
+manda notícia; se nem o resumo chegar, confira o servidor.
 
 ### Botões 👍 / 👎 e comandos
 
@@ -157,6 +164,9 @@ lê esses e-mails (somente leitura, sem marcar como lido).
 4. No `.env`, preencha `EMAIL_USUARIO` com o Gmail novo e `EMAIL_SENHA_APP` com a senha de app.
 5. Cadastre alertas de "estágio suporte", "estágio TI", "estágio segurança da informação" etc. em cada site, usando o Gmail novo.
 6. Quando chegarem os primeiros e-mails, rode `python -m app.coletores.email_alertas --diagnostico` para conferir a leitura.
+
+O coletor reconhece a cidade pela lista do IBGE (`app/coletores/municipios.txt`) e descarta vaga de fora da região,
+como já faz com o Gupy. E-mails de confirmação ou resposta de candidatura são ignorados.
 
 Vagas de e-mail vêm só com título, empresa e cidade. A triagem dá uma nota estimada e avisa para conferir os requisitos no link.
 

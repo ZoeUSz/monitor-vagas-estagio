@@ -35,6 +35,7 @@ from app.coletores.gupy import (
     CIDADES_PROXIMAS, CIDADES_VERIFICAR_HORARIO, PALAVRAS_FORA_TI_TITULO, TIPO_ESTAGIO,
     avaliar_requisitos, eh_de_ti,
 )
+from app.coletores.locais import ler_local
 from app.util import (
     configurar_terminal, desembrulhar_link, eh_link_temporario, empresa_pelo_link, normalizar,
 )
@@ -78,6 +79,12 @@ LINKS_IGNORADOS = re.compile(
     r"unsubscribe|descadastr|cancelar|preferenc|settings|configura|privacy|privacidade|"
     r"help|ajuda|facebook\.com|twitter\.com|x\.com/|instagram\.com|youtube\.com|apps?\.apple|play\.google|mailto:",
     re.IGNORECASE,
+)
+# E-mails sobre uma candidatura que você JÁ fez (confirmação ou resposta da empresa). Não trazem vaga nova.
+REMETENTES_DE_CANDIDATURA = ("indeedapply@indeed.com",)
+ASSUNTOS_DE_CANDIDATURA = re.compile(
+    r"^inscricao via indeed|\b(sua|tua) (candidatura|inscricao)\b|\bcandidatura (enviada|recebida|confirmada)|"
+    r"\byour application\b|\bapplication (received|submitted|update)"
 )
 PALAVRAS_ESTAGIO = re.compile(r"estagi|intern\b|internship|trainee de ti", re.IGNORECASE)
 PALAVRAS_REMOTO = re.compile(r"remot|home ?office|teletrabalho|anywhere", re.IGNORECASE)
@@ -159,6 +166,14 @@ def identificar_fonte(remetente):
     return None
 
 
+def eh_email_de_candidatura(remetente, assunto):
+    """True se o e-mail é a confirmação ou a resposta de uma candidatura sua, e não um alerta de vaga."""
+    remetente = (remetente or "").lower()
+    if any(endereco in remetente for endereco in REMETENTES_DE_CANDIDATURA):
+        return True
+    return bool(ASSUNTOS_DE_CANDIDATURA.search(" ".join(normalizar(assunto).split())))
+
+
 def id_da_vaga(fonte, href, titulo, contexto):
     for padrao in fonte["padroes_url"]:
         achado = re.search(padrao, href, re.IGNORECASE)
@@ -179,15 +194,34 @@ def parece_link_de_vaga(fonte, href, texto):
     return len(texto) >= 8 and bool(PALAVRAS_ESTAGIO.search(texto) or re.search(r"\bti\b|suporte|seguran|analista|tecnico", texto))
 
 
-def descobrir_local(contexto):
-    """Procura no texto perto do link a cidade ou se é remoto. Devolve (modelo, cidade, estado)."""
-    texto = normalizar(contexto)
+def cidade_da_regiao(texto):
+    """Nome da cidade da sua região citada em qualquer ponto do texto (já normalizado), ou ''."""
+    for cidade in sorted(CIDADES_PROXIMAS | CIDADES_VERIFICAR_HORARIO, key=len, reverse=True):
+        if re.search(r"\b" + cidade + r"\b", texto):
+            return cidade.title()
+    return ""
+
+
+def descobrir_local(titulo, contexto):
+    """
+    Procura no título e no texto perto do link a cidade ou se é remoto. Devolve (modelo, cidade, estado).
+    O contexto vem em pedaços separados por "|", ex.: "Tembici | São Paulo, São Paulo".
+    """
+    texto = normalizar(titulo + " " + contexto)
     if PALAVRAS_REMOTO.search(texto):
         return "remote", "", ""
     modelo = "hybrid" if PALAVRAS_HIBRIDO.search(texto) else "on-site"
-    for cidade in sorted(CIDADES_PROXIMAS | CIDADES_VERIFICAR_HORARIO, key=len, reverse=True):
-        if re.search(r"\b" + cidade + r"\b", texto):
-            return modelo, cidade.title(), "São Paulo"
+    cidade = cidade_da_regiao(normalizar(titulo))  # ex.: "Programa de Estágio - TI - Lorena/SP"
+    if cidade:
+        return modelo, cidade, "São Paulo"
+    for posicao, pedaco in enumerate(contexto.split("|")):
+        # O 1º pedaço costuma ser a empresa: só vale como local se trouxer o estado junto.
+        local = ler_local(pedaco, exige_estado=posicao == 0)
+        if local:
+            return modelo, *local
+    cidade = cidade_da_regiao(texto)
+    if cidade:
+        return modelo, cidade, "São Paulo"
     achado = re.search(r"([a-z][a-z ]{2,30}),\s*([a-z]{2})\b", texto)
     if achado:
         return modelo, achado.group(1).strip().title(), achado.group(2).upper()
@@ -278,7 +312,7 @@ def vagas_do_email(mensagem, fonte):
         id_vaga = id_da_vaga(fonte, href, titulo, contexto)
         if id_vaga in vagas:
             continue
-        modelo, cidade, estado = descobrir_local(titulo + " " + contexto)
+        modelo, cidade, estado = descobrir_local(titulo, contexto)
         vagas[id_vaga] = {
             "id": id_vaga,
             "name": titulo,
@@ -311,16 +345,17 @@ def avaliar_vaga_email(vaga):
 
     modelo = vaga["workplaceType"]
     cidade = normalizar(vaga["city"])
+    em_sp = normalizar(vaga["state"]) in ("sao paulo", "sp")  # existe Aparecida e Cruzeiro em outros estados
     if modelo == "remote":
         motivo = "remoto"
-    elif cidade in CIDADES_PROXIMAS:
+    elif em_sp and cidade in CIDADES_PROXIMAS:
         motivo = f"{modelo} em cidade próxima"
-    elif cidade in CIDADES_VERIFICAR_HORARIO:
+    elif em_sp and cidade in CIDADES_VERIFICAR_HORARIO:
         motivo = f"{modelo} em cidade mais longe (verificar horário)"
     elif not cidade:
         motivo = "local não informado no e-mail (conferir no link)"
     else:
-        return False, f"local fora da área ({vaga['city']} - {vaga['state']})"
+        return False, f"local fora da área ({vaga['city']} - {vaga['state'] or '?'})"
 
     serve, motivo_req = avaliar_requisitos(titulo + " " + contexto)
     if not serve:
@@ -440,6 +475,7 @@ def main():
     total_vagas = 0
     ja_existiam = 0
     ignorados = 0
+    de_candidatura = 0
 
     for mensagem in mensagens:
         remetente = decodificar(mensagem.get("From"))
@@ -449,6 +485,12 @@ def main():
             ignorados += 1
             if args.diagnostico:
                 print(f"\n[ignorado] {remetente} | {assunto}  (remetente não é de site de vagas conhecido)")
+            continue
+
+        if eh_email_de_candidatura(remetente, assunto):
+            de_candidatura += 1
+            if args.diagnostico:
+                print(f"\n[candidatura] {remetente} | {assunto}  (é sobre uma candidatura sua, não é vaga nova)")
             continue
 
         if args.salvar_html:
@@ -501,6 +543,7 @@ def main():
     print("\nResumo:")
     print(f"  Vagas achadas nos e-mails: {total_vagas}")
     print(f"  Já estavam no banco (ignoradas): {ja_existiam}")
+    print(f"  E-mails sobre candidaturas suas (ignorados): {de_candidatura}")
     print(f"  E-mails de outros remetentes (ignorados): {ignorados}")
 
 

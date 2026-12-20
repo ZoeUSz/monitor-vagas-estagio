@@ -26,6 +26,7 @@ PASSOS = [
     ("Coletor do Jooble", "app.coletores.jooble"),
     ("Triagem", "app.triagem.triagem"),
     ("Alertas no Telegram", "app.alertas.telegram"),
+    ("Resumo do dia", "app.alertas.resumo"),  # só envia na última execução do dia
 ]
 
 
@@ -34,6 +35,17 @@ def registrar(arquivo_log, texto):
     print(texto, flush=True)
     with open(arquivo_log, "a", encoding="utf-8") as log:
         log.write(texto + "\n")
+
+
+def gravar_execucao(inicio, falhas):
+    """Anota no banco que o monitor rodou, para o resumo do dia. Se o banco falhar, o trabalho continua."""
+    try:
+        from app.banco import conectar_banco
+        with conectar_banco() as conexao:
+            conexao.execute("INSERT INTO execucoes (iniciada_em, falhas) VALUES (%s, %s)", (inicio, ", ".join(falhas)))
+    except Exception as erro:
+        return f"[aviso] não consegui anotar a execução no banco: {erro}"
+    return ""
 
 
 def main():
@@ -50,9 +62,15 @@ def main():
     registrar(arquivo_log, f"# Execução iniciada em {datetime.now():%d/%m/%Y %H:%M:%S}")
     registrar(arquivo_log, "#" * 70)
 
+    inicio = datetime.now().astimezone()
     falhas = []
     for nome, modulo in PASSOS:
-        if modulo == "app.alertas.telegram" and not os.getenv("TELEGRAM_BOT_TOKEN"):
+        if modulo == "app.alertas.resumo":
+            # O resumo conta também esta execução, então ela é anotada antes dele.
+            aviso = gravar_execucao(inicio, falhas)
+            if aviso:
+                registrar(arquivo_log, f"\n{aviso}")
+        if modulo in ("app.alertas.telegram", "app.alertas.resumo") and not os.getenv("TELEGRAM_BOT_TOKEN"):
             registrar(arquivo_log, f"\n>>> {nome}: pulado (TELEGRAM_BOT_TOKEN ainda vazio no .env)")
             continue
         if modulo == "app.coletores.email_alertas" and not os.getenv("EMAIL_USUARIO"):

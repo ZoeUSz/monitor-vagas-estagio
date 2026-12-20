@@ -107,7 +107,7 @@ def converter(item):
     if re.search(r"remot|home ?office|teletrabalho", normalizar(f"{titulo} {local} {resumo}")):
         modelo, cidade, estado = "remote", "", ""
     else:
-        modelo, cidade, estado = descobrir_local(f"{local} {titulo}")
+        modelo, cidade, estado = descobrir_local(titulo, local)
     eh_estagio = PALAVRAS_ESTAGIO.search(normalizar(f"{titulo} {tipo_jooble}"))
     return {
         "id": str(item.get("id")),
