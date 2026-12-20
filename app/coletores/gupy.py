@@ -76,7 +76,7 @@ TIPO_ESTAGIO = "vacancy_type_internship"
 CIDADES_PROXIMAS = {
     "guaratingueta", "lorena", "aparecida", "potim",
     "cachoeira paulista", "piquete", "cruzeiro",
-    "pindamonhangaba", "taubate", "sao jose dos campos",
+    "pindamonhangaba", "tremembe", "taubate", "cacapava", "sao jose dos campos", "jacarei",
 }
 # Mais longe: aceita, mas avisa para conferir se o horário fecha com o ônibus.
 # Vazio por enquanto: de todas as cidades acima dá para ir sem problema.
