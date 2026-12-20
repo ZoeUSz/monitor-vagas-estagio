@@ -76,10 +76,11 @@ TIPO_ESTAGIO = "vacancy_type_internship"
 CIDADES_PROXIMAS = {
     "guaratingueta", "lorena", "aparecida", "potim",
     "cachoeira paulista", "piquete", "cruzeiro",
-    "sao jose dos campos",
+    "pindamonhangaba", "taubate", "sao jose dos campos",
 }
 # Mais longe: aceita, mas avisa para conferir se o horário fecha com o ônibus.
-CIDADES_VERIFICAR_HORARIO = {"pindamonhangaba", "taubate"}
+# Vazio por enquanto: de todas as cidades acima dá para ir sem problema.
+CIDADES_VERIFICAR_HORARIO = set()
 
 # Palavras que, no TÍTULO, já indicam que a vaga é de TI.
 PALAVRAS_TI_TITULO = [
