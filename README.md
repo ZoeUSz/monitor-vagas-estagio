@@ -178,7 +178,7 @@ O Jooble junta vagas de vários sites e tem uma API oficial e gratuita.
 2. Coloque a chave em `JOOBLE_CHAVE` no `.env`. Ela é um segredo: nunca no código.
 3. Teste: `python -m app.coletores.jooble --diagnostico`
 
-A chave tem limite de uso, então o coletor faz só 4 buscas e roda no máximo uma vez a cada
+A chave tem limite de uso, então o coletor faz só 5 buscas e roda no máximo uma vez a cada
 `JOOBLE_INTERVALO_HORAS` (padrão 20 h). Vagas que já vieram do Gupy (mesmo título e empresa)
 são gravadas como repetidas e não geram alerta de novo.
 

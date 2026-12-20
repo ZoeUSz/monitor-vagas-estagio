@@ -46,6 +46,8 @@ ARQUIVO_ULTIMA_EXECUCAO = config.PASTA_LOGS / "jooble_ultima_execucao.txt"
 BUSCAS = [
     ("estágio suporte técnico, estágio TI, estágio help desk", "Guaratinguetá, SP", "80"),
     ("estágio segurança da informação, estágio cybersecurity, estágio infraestrutura", "Guaratinguetá, SP", "80"),
+    # São José dos Campos fica fora do raio de 80 km de Guaratinguetá.
+    ("estágio suporte técnico, estágio TI, estágio segurança da informação", "São José dos Campos, SP", "16"),
     ("estágio suporte técnico remoto, estágio TI home office", "Brasil", ""),
     ("estágio segurança da informação remoto, estágio SOC remoto", "Brasil", ""),
 ]

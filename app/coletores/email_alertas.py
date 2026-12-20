@@ -196,6 +196,7 @@ def parece_link_de_vaga(fonte, href, texto):
 
 def cidade_da_regiao(texto):
     """Nome da cidade da sua região citada em qualquer ponto do texto (já normalizado), ou ''."""
+    texto = re.sub(r"\bsjc\b", "sao jose dos campos", texto)
     for cidade in sorted(CIDADES_PROXIMAS | CIDADES_VERIFICAR_HORARIO, key=len, reverse=True):
         if re.search(r"\b" + cidade + r"\b", texto):
             return cidade.title()
